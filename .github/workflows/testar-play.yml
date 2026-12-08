@@ -1,0 +1,40 @@
+name: Testar versao Play no emulador
+on:
+  push:
+    paths: ['tools/play/mitre-play-unsigned.aab', '.github/workflows/testar-play.yml']
+  workflow_dispatch:
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: APK universal a partir do AAB
+        run: |
+          curl -sSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          java -jar bundletool.jar build-apks --bundle=tools/play/mitre-play-unsigned.aab --output=u.apks --mode=universal
+          unzip -o -q u.apks universal.apk && ls -la universal.apk
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: |
+            adb wait-for-device; adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'; sleep 15
+            adb install -r universal.apk
+            adb shell dumpsys package br.com.paulo.player | grep -m3 -E "versionCode|versionName|targetSdk"
+            adb shell dumpsys package br.com.paulo.player | grep -c REQUEST_INSTALL_PACKAGES || true
+            adb logcat -c
+            adb shell am start -n br.com.paulo.player/.MainActivity
+            for t in 15 30 45; do sleep 15; echo "== $t s"; adb shell pidof br.com.paulo.player || echo SEM_PROCESSO; adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"; done
+            adb logcat -d | grep -E "FATAL|AndroidRuntime: (java|Process)|CONSOLE" | head -30 || true
+            adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png tela-play.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: tela-play, path: tela-play.png }
