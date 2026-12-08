@@ -20,16 +20,12 @@ jobs:
           script: |
             adb install -r tools/test/teste.apk
             adb shell dumpsys package br.com.paulo.player | grep -m2 -E "versionCode|versionName"
+            adb wait-for-device; adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'; sleep 15
             adb logcat -c
             adb shell am start -n br.com.paulo.player/.MainActivity
-            sleep 60
-            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -3
-            adb shell ls -la /sdcard/Android/data/br.com.paulo.player/files/ 2>&1 | head
-            adb shell pidof br.com.paulo.player && echo APP_VIVO || echo APP_MORREU
-            adb logcat -d | grep -E "FATAL|AndroidRuntime|chromium.*(Uncaught|ERR)|Mitre|nativeVersion" | head -40 || true
-            adb shell run-as br.com.paulo.player ls files 2>/dev/null || true
-            adb shell content query --uri content://br.com.paulo.player.mitreupdate/upd/x 2>&1 | head -3 || true
-            adb shell dumpsys package providers | grep -A2 mitreupdate | head -5 || true
+            for t in 15 30 45 60 75; do sleep 15; echo "== $t s"; adb shell pidof br.com.paulo.player || echo SEM_PROCESSO; adb shell dumpsys activity activities | grep -m1 mResumedActivity; done
+            adb shell ls -la /sdcard/Android/data/br.com.paulo.player/files/ /data/data/br.com.paulo.player/cache 2>&1 | head
+            adb logcat -d | grep -iE "ActivityManager.*(paulo|Kill|died|crash)|br.com.paulo|CONSOLE|System.err|FATAL|packageinstaller|ActivityTaskManager: START" | head -80 || true
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png tools/test/tela.png || true
       - uses: actions/upload-artifact@v4
         if: always()
