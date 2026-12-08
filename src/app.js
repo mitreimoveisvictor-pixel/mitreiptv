@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '1.9.3';
+  var APP_VER = '1.9.4';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -1959,6 +1959,7 @@
   S.creds = loadCreds();
   fetchSrvList();
   if (IS_PLAY && $('lServer')) $('lServer').placeholder = 'Servidor ou link da lista M3U';
+  if ($('appVer')) $('appVer').textContent = 'versão ' + CUR_VER;
   lsSet('mp_ota_ok', CUR_VER);               // abriu sem erro: esta versão é confiável
   window.onerror = null;
   setTimeout(otaCheck, 8000);
