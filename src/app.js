@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '1.9.1';
+  var APP_VER = '1.9.2';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -344,24 +344,24 @@
   // Troca para o próximo endereço da lista (só se o login atual for de um endereço da lista)
   var SRV_TRIED = {};
   function nextServer() {
-    var l = srvList(), cur = origin(S.creds && S.creds.server), inList = false;
+    var l = srvList(), cur = origin(S.creds && S.creds.server), inList = false, cand = [];
     for (var i = 0; i < l.length; i++) if (origin(l[i]) === cur) inList = true;
-    if (!inList) return null;
+    if (inList) cand = l.slice();
+    // O servidor de vídeo do próprio painel (server_info) também responde a lista: é a última reserva
+    if (S.creds && S.creds.stream) cand.push(S.creds.stream);
     SRV_TRIED[cur] = 1;
-    for (var j = 0; j < l.length; j++) if (!SRV_TRIED[origin(l[j])]) return l[j];
+    for (var j = 0; j < cand.length; j++) if (!SRV_TRIED[origin(cand[j])]) return cand[j];
     return null;
   }
   function switchServer(url) {
     if (!/player_api\.php/.test(url)) return null;
     var n = nextServer();
     if (!n) return null;
-    var oldHost = origin(S.creds.server);
+    SRV_TRIED[origin(n)] = 1;
     S.creds.server = n;
-    if (S.creds.stream && origin(S.creds.stream) === oldHost) S.creds.stream = null;
     try { if (localStorage.getItem('mp_creds')) saveCreds(S.creds); } catch (e) { }
-    API_HTTPS = (function () { try { return localStorage.getItem('mp_api_http') !== '1'; } catch (e) { return true; } })();
     toast('Servidor principal fora do ar · usando reserva', 4000);
-    return url.replace(/^https?:\/\/[^\/?#]+/i, (API_HTTPS ? n.replace(/^http:/i, 'https:') : n));
+    return url.replace(/^https?:\/\/[^\/?#]+/i, n);
   }
 
   // Guarda as respostas do servidor por 15 min: abrir de novo uma categoria é instantâneo
