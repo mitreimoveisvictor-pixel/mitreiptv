@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '1.8.1';
+  var APP_VER = '1.9.0';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -237,6 +237,53 @@
     return x;
   }
 
+
+  // ---------- Android: atualização automática do app nativo (APK) ----------
+  // O app compara a versão instalada com app/apk.json no GitHub. Se houver versão nova, baixa sozinho
+  // e abre o instalador do Android: o cliente só toca em "Instalar".
+  var APK_INFO = 'https://raw.githubusercontent.com/mitreimoveisvictor-pixel/mitreiptv/main/app/apk.json';
+  function apkBox(html) {
+    var b = $('updBox');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'updBox';
+      b.style.cssText = 'position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:10000;max-width:90%;' +
+        'background:#22104F;border:2px solid #FF7A1A;border-radius:16px;padding:16px 22px;color:#fff;' +
+        'font:600 18px Outfit,Arial,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6);text-align:center';
+      document.body.appendChild(b);
+    }
+    if (html === null) { b.parentNode.removeChild(b); return; }
+    b.innerHTML = html;
+  }
+  function apkCheck() {
+    if (!NATIVE) return;
+    otaGet(APK_INFO, function (t) {
+      var info = null;
+      try { info = JSON.parse(t); } catch (e) { return; }
+      if (!info || !info.code || !info.url) return;
+      var mine = 0;
+      try { mine = NATIVE.nativeVersion ? +NATIVE.nativeVersion() : 0; } catch (e) { mine = 0; }
+      if (mine && info.code <= mine) return;
+      if (!NATIVE.installUpdate) {                       // versões antigas: um último aviso manual
+        var last = +(lsGet('mp_apkwarn') || 0);
+        if (Date.now() - last < 24 * 3600 * 1000) return;
+        lsSet('mp_apkwarn', String(Date.now()));
+        apkBox('Nova versão ' + (info.versao || '') + ' do Mitre IPTV disponível.<br><span style="font-weight:400;font-size:15px">' +
+          'Baixe pelo Downloader, código <b style="color:#FFD27A">5932331</b>, e instale por cima. Login e favoritos continuam.</span>');
+        setTimeout(function () { apkBox(null); }, 15000);
+        return;
+      }
+      try { NATIVE.installUpdate(info.url); } catch (e) { return; }
+      apkBox('Atualizando o Mitre IPTV para a versão ' + (info.versao || '') + '…');
+      var tm = setInterval(function () {
+        var st = '';
+        try { st = String(NATIVE.updateState()); } catch (e) { }
+        if (st.indexOf('baixando:') === 0) apkBox('Baixando atualização ' + (info.versao || '') + '… ' + st.split(':')[1] + '%');
+        else if (st === 'pronto') { clearInterval(tm); apkBox('Toque em <b style="color:#FFD27A">Instalar</b> para concluir a atualização.'); setTimeout(function () { apkBox(null); }, 20000); }
+        else if (st.indexOf('erro') === 0) { clearInterval(tm); apkBox(null); }
+      }, 700);
+    }, function () { });
+  }
 
   // ---------- LG: mantém o Modo Desenvolvedor ativo para sempre ----------
   // O instalador grava na pasta do app o token da TV (devtoken.txt). Toda vez que o app abre
@@ -1886,6 +1933,7 @@
   window.onerror = null;
   setTimeout(otaCheck, 8000);
   setTimeout(lgKeepAlive, 5000);
+  setTimeout(apkCheck, 4000);
   if (S.creds) {
     openHome();
   } else {

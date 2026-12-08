@@ -1,7 +1,7 @@
 name: Testar APK no emulador
 on:
   push:
-    paths: ['tools/test/teste.apk', '.github/workflows/testar-apk.yml', 'app/apk.json']
+    paths: ['tools/test/teste.apk']
   workflow_dispatch:
 jobs:
   teste:
