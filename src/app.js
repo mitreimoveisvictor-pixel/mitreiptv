@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '1.9.2';
+  var APP_VER = '1.9.3';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -571,8 +571,9 @@
     getCached(base() + '&t=' + Date.now(), function (o) {
       st.className = 'status err';
       var ui = o && o.user_info;
-      if (!ui) { st.textContent = 'Resposta inválida do servidor'; return; }
-      if (+ui.auth !== 1) { st.textContent = 'Usuário ou senha incorretos'; return; }
+      if (!ui) { if (EDIT_OLD) S.creds = EDIT_OLD; st.textContent = 'Resposta inválida do servidor'; return; }
+      if (+ui.auth !== 1) { if (EDIT_OLD) S.creds = EDIT_OLD; st.textContent = 'Usuário ou senha incorretos'; return; }
+      if (EDIT_OLD) { EDIT_OLD = null; $('lCancel').className = 'f btn ghost hidden'; CACHE = {}; try { localStorage.removeItem('mp_last'); } catch (e) { } }
       var vsrv = readStream(o);
       if (vsrv) c.stream = vsrv;
       saveCreds(c);
@@ -585,9 +586,31 @@
       openHome();
     }, function (err) {
       st.className = 'status err';
+      if (EDIT_OLD) S.creds = EDIT_OLD;            // editando: mantém a conta que já funcionava
       st.textContent = 'Não conectou: ' + err +
         (location.protocol === 'https:' ? '. Este servidor pode não aceitar conexão segura (https) ou bloquear acesso pelo navegador.' : '');
     });
+  }
+
+  // ---------- Minha conta: trocar servidor, usuário e senha sem sair ----------
+  var EDIT_OLD = null;
+  function editAccount() {
+    if (!S.creds) return;
+    EDIT_OLD = JSON.parse(JSON.stringify(S.creds));
+    $('lServer').value = S.creds.server || '';
+    $('lUser').value = S.creds.user || '';
+    $('lPass').value = S.creds.pass || '';
+    $('lStatus').textContent = 'Altere o que precisar e toque em Entrar.';
+    $('lStatus').className = 'status';
+    $('lCancel').className = 'f btn ghost';
+    show('login');
+    setFocus($('lServer'));
+  }
+  function cancelEdit() {
+    if (EDIT_OLD) S.creds = EDIT_OLD;
+    EDIT_OLD = null;
+    $('lCancel').className = 'f btn ghost hidden';
+    openHome();
   }
 
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
@@ -1513,6 +1536,8 @@
     }
     if ((el = closest(t, 'big'))) { openKind(el.getAttribute('data-go')); return; }
     if (t.id === 'sBack') { back(); return; }
+    if (t.id === 'startEdit') { editAccount(); return; }
+    if (t.id === 'lCancel') { cancelEdit(); return; }
     if (t.id === 'logout') {
       var now = Date.now();
       if (now - S.logoutTime < 3000) {

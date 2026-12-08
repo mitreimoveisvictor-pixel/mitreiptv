@@ -441,3 +441,12 @@ html, body { touch-action: manipulation; -ms-touch-action: manipulation; }
   #osk .osk-k.wide { font-size: 14px; }
   #osk #oskVal { font-size: 18px; }
 }
+
+/* 1.9.3: Minha conta + botões de baixo livres da barra do Android */
+#lCancel { margin-top: 0.8rem; background: transparent; border: 0.12rem solid rgba(255,255,255,0.25); color: #fff; }
+#lCancel.hidden { display: none; }
+@media (max-width: 700px) {
+  .startBar { flex-wrap: wrap; margin-bottom: calc(3.6rem + env(safe-area-inset-bottom, 0px)); }
+  .startBar .pill { flex: 1 1 42%; margin: 0.25rem; }
+}
+@media (max-width: 700px) { #start:not(.hidden) ~ #toast { bottom: 14rem; } }
