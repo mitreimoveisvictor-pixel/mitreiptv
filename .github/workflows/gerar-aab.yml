@@ -1,0 +1,41 @@
+name: Gerar AAB da Play Store
+on:
+  push:
+    paths: ['tools/play/play-unsigned.apk', '.github/workflows/gerar-aab.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Converter APK em AAB
+        run: |
+          set -e
+          SDK=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
+          BT=$(ls -d $SDK/build-tools/* | sort -V | tail -1)
+          curl -sSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          W=$PWD/w; rm -rf $W; mkdir -p $W/base/manifest $W/base/dex $W/base/root
+          $BT/aapt2 convert --output-format proto -o $W/proto.apk tools/play/play-unsigned.apk
+          cd $W && mkdir p && cd p && unzip -q ../proto.apk && cd ..
+          mv p/AndroidManifest.xml base/manifest/
+          mv p/resources.pb base/
+          [ -d p/res ] && mv p/res base/
+          [ -d p/assets ] && mv p/assets base/
+          [ -d p/lib ] && mv p/lib base/
+          for f in p/classes*.dex; do mv "$f" base/dex/; done
+          rm -rf p/META-INF/*.SF p/META-INF/*.RSA p/META-INF/*.MF
+          (cd p && find . -type f | while read f; do mkdir -p "../base/root/$(dirname "$f")"; mv "$f" "../base/root/$f"; done)
+          (cd base && zip -qr ../base.zip .)
+          java -jar ../bundletool.jar build-bundle --modules=base.zip --output=../tools/play/mitre-play-unsigned.aab
+          cd .. && ls -la tools/play/
+          java -jar bundletool.jar validate --bundle=tools/play/mitre-play-unsigned.aab | head -20
+      - name: Salvar AAB
+        run: |
+          git config user.name "Mitre IPTV"; git config user.email "mitreimoveis.victor@gmail.com"
+          git add tools/play/mitre-play-unsigned.aab
+          git commit -m "AAB da Play Store gerado" || echo nada
+          git push
