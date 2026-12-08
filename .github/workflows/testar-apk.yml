@@ -1,7 +1,7 @@
 name: Testar APK no emulador
 on:
   push:
-    paths: ['tools/test/teste.apk', '.github/workflows/testar-apk.yml']
+    paths: ['tools/test/teste.apk', '.github/workflows/testar-apk.yml', 'app/apk.json']
   workflow_dispatch:
 jobs:
   teste:
@@ -22,7 +22,9 @@ jobs:
             adb shell dumpsys package br.com.paulo.player | grep -m2 -E "versionCode|versionName"
             adb logcat -c
             adb shell am start -n br.com.paulo.player/.MainActivity
-            sleep 25
+            sleep 60
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -3
+            adb shell ls -la /sdcard/Android/data/br.com.paulo.player/files/ 2>&1 | head
             adb shell pidof br.com.paulo.player && echo APP_VIVO || echo APP_MORREU
             adb logcat -d | grep -E "FATAL|AndroidRuntime|chromium.*(Uncaught|ERR)|Mitre|nativeVersion" | head -40 || true
             adb shell run-as br.com.paulo.player ls files 2>/dev/null || true
