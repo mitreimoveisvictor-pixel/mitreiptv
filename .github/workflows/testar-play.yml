@@ -14,7 +14,8 @@ jobs:
       - name: APK universal a partir do AAB
         run: |
           curl -sSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
-          java -jar bundletool.jar build-apks --bundle=tools/play/mitre-play-unsigned.aab --output=u.apks --mode=universal
+          keytool -genkeypair -keystore t.jks -alias t -keyalg RSA -keysize 2048 -validity 1000 -storepass teste123 -keypass teste123 -dname CN=teste
+          java -jar bundletool.jar build-apks --bundle=tools/play/mitre-play-unsigned.aab --output=u.apks --mode=universal --ks=t.jks --ks-key-alias=t --ks-pass=pass:teste123
           unzip -o -q u.apks universal.apk && ls -la universal.apk
       - name: KVM
         run: |
