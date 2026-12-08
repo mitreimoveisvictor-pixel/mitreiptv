@@ -1,0 +1,34 @@
+name: Testar APK no emulador
+on:
+  push:
+    paths: ['tools/test/teste.apk', '.github/workflows/testar-apk.yml']
+  workflow_dispatch:
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          arch: x86_64
+          script: |
+            adb install -r tools/test/teste.apk
+            adb shell dumpsys package br.com.paulo.player | grep -m2 -E "versionCode|versionName"
+            adb logcat -c
+            adb shell am start -n br.com.paulo.player/.MainActivity
+            sleep 25
+            adb shell pidof br.com.paulo.player && echo APP_VIVO || echo APP_MORREU
+            adb logcat -d | grep -E "FATAL|AndroidRuntime|chromium.*(Uncaught|ERR)|Mitre|nativeVersion" | head -40 || true
+            adb shell run-as br.com.paulo.player ls files 2>/dev/null || true
+            adb shell content query --uri content://br.com.paulo.player.mitreupdate/upd/x 2>&1 | head -3 || true
+            adb shell dumpsys package providers | grep -A2 mitreupdate | head -5 || true
+            adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png tools/test/tela.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: tela, path: tools/test/tela.png }
