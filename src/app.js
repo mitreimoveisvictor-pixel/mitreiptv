@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '1.9.0';
+  var APP_VER = '1.9.1';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -256,7 +256,7 @@
     b.innerHTML = html;
   }
   function apkCheck() {
-    if (!NATIVE) return;
+    if (!NATIVE || IS_PLAY) return;               // na Play Store quem atualiza é a própria loja
     otaGet(APK_INFO, function (t) {
       var info = null;
       try { info = JSON.parse(t); } catch (e) { return; }
@@ -311,14 +311,18 @@
   // O app lê a lista de endereços do painel em servidores.json. Se um endereço cair, tenta o próximo
   // sozinho; quando o endereço mudar, basta editar o arquivo no GitHub.
   var SRV_URL = 'https://raw.githubusercontent.com/mitreimoveisvictor-pixel/mitreiptv/main/servidores.json';
-  var SRV_DEFAULT = ['http://frances.lat'];
+  // Versão da Play Store: só o player (sem servidor padrão, sem conteúdo próprio, atualização pela loja)
+  var IS_PLAY = window.MITRE_STORE === 'play';
+  var SRV_DEFAULT = IS_PLAY ? [] : ['http://frances.lat'];
   function origin(u) { var m = String(u || '').match(/^https?:\/\/([^\/?#]+)/i); return m ? m[1].toLowerCase() : ''; }
   function srvList() {
     var l = null;
     try { l = JSON.parse(localStorage.getItem('mp_srvs') || 'null'); } catch (e) { }
+    if (IS_PLAY) return [];
     return l && l.length ? l : SRV_DEFAULT;
   }
   function fetchSrvList() {
+    if (IS_PLAY) return;
     var x = new XMLHttpRequest();
     try {
       x.open('GET', SRV_URL + '?t=' + Math.floor(Date.now() / 600000), true);
@@ -556,7 +560,7 @@
   // ---------- Login ----------
   function doLogin() {
     var sv = $('lServer').value.trim();
-    if (!sv && $('lUser').value.trim() && $('lPass').value.trim()) sv = srvList()[0];   // servidor vazio: usa o da lista
+    if (!sv && $('lUser').value.trim() && $('lPass').value.trim() && srvList().length) sv = srvList()[0];   // servidor vazio: usa o da lista
     var c = parseInput(sv, $('lUser').value, $('lPass').value);
     var st = $('lStatus');
     st.className = 'status err';
@@ -660,7 +664,7 @@
     S.req = getCached(base() + '&action=' + action, function (arr) {
       S.cats = [{ id: FAV_ID, name: '\u2605 Favoritos' }, { id: '', name: 'Todos' }];
       if (kind !== 'live') S.cats.splice(1, 0, { id: CW_ID, name: '\u25B6 Continuar assistindo' });
-      if (kind === 'movie') S.cats.splice(2, 0, { id: FAM_ID, name: '\uD83C\uDFAC Filmes da Fam\u00EDlia' });
+      if (kind === 'movie' && !IS_PLAY) S.cats.splice(2, 0, { id: FAM_ID, name: '\uD83C\uDFAC Filmes da Fam\u00EDlia' });
       if (arr && arr.length) {
         for (var i = 0; i < arr.length; i++) {
           var id = str(arr[i], 'category_id');
@@ -1929,6 +1933,7 @@
   S.fav = loadFav();
   S.creds = loadCreds();
   fetchSrvList();
+  if (IS_PLAY && $('lServer')) $('lServer').placeholder = 'Servidor ou link da lista M3U';
   lsSet('mp_ota_ok', CUR_VER);               // abriu sem erro: esta versão é confiável
   window.onerror = null;
   setTimeout(otaCheck, 8000);
