@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '1.9.4';
+  var APP_VER = '1.9.5';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -1596,10 +1596,17 @@
   $('player').addEventListener('mousemove', function () { if (S.play) osd(); });
   $('player').addEventListener('touchstart', function () { if (S.play) osd(); });
 
-  $('grid').addEventListener('scroll', function () {
+  // Carrega mais itens ao rolar: na TV quem rola é a grade; no celular rola a página inteira.
+  function nearEnd() {
+    if (S.screen !== 'home') return;
     var g = $('grid');
-    if (g.scrollTop + g.clientHeight > g.scrollHeight - 400) renderMore();
-  });
+    if (g.scrollHeight > g.clientHeight + 5 && g.scrollTop + g.clientHeight > g.scrollHeight - 400) { renderMore(); return; }
+    var de = document.documentElement, b = document.body;
+    var y = window.pageYOffset || de.scrollTop || b.scrollTop || 0;
+    if (y + window.innerHeight > Math.max(de.scrollHeight, b.scrollHeight) - 900) renderMore();
+  }
+  window.addEventListener('scroll', nearEnd, true);
+  window.addEventListener('touchend', function () { setTimeout(nearEnd, 300); });
 
   var v = $('video');
   v.addEventListener('error', function () { if (S.play && !hls) onPlayError(); });

@@ -451,3 +451,12 @@ html, body { touch-action: manipulation; -ms-touch-action: manipulation; }
 }
 @media (max-width: 700px) { #start:not(.hidden) ~ #toast { bottom: 14rem; } }
 .appVer { margin-top: 0.3rem; font-size: 0.75rem; opacity: 0.45; text-align: center; }
+
+/* 1.9.5: celular — topo livre da barra de status e botão Início maior */
+@media (max-width: 700px) {
+  #homeHdr { padding-top: 2.6rem; padding-top: max(2.6rem, calc(env(safe-area-inset-top, 0px) + 0.8rem)); }
+  #homeHdr .act, #homeBack { padding: 0.85rem 1.3rem; font-size: 1.15rem; font-weight: 700; border-radius: 0.8rem; }
+  #homeBack { background: linear-gradient(135deg, #FF9A1F, #FF4D6D); color: #fff; }
+  #series { padding-top: 2.8rem; padding-top: max(2.8rem, calc(env(safe-area-inset-top, 0px) + 1rem)); }
+  #sBack { padding: 0.85rem 1.4rem; font-size: 1.15rem; font-weight: 700; background: linear-gradient(135deg, #FF9A1F, #FF4D6D); color: #fff; }
+}
