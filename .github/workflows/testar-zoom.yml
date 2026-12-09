@@ -25,7 +25,7 @@ jobs:
             adb logcat -c
             adb shell am start -n br.com.paulo.player/.PlayerActivity --es p "'{\"live\":true,\"server\":\"http://10.0.2.2:9\",\"user\":\"u\",\"pass\":\"p\",\"index\":0,\"list\":[{\"id\":1,\"name\":\"Canal Teste\"}]}'"
             sleep 4
-            adb exec-out screencap -p > /tmp/a.png; echo "IMGA $(base64 -w0 /tmp/a.png)"
+            adb exec-out screencap -p > /tmp/a.png; adb shell input tap 2053 69; sleep 1; adb shell input tap 2053 69; sleep 1; adb exec-out screencap -p > /tmp/a.png; echo "IMGA $(base64 -w0 /tmp/a.png)"
             adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null; echo "XML $(base64 -w0 /tmp/u.xml)"
             adb logcat -d | grep -E "FATAL|AndroidRuntime|VerifyError|Zoom" | head -30
             adb shell pidof br.com.paulo.player || echo SEM_PROCESSO
