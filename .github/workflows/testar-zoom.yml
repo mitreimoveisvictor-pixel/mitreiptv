@@ -24,10 +24,10 @@ jobs:
             adb root; sleep 5; adb wait-for-device
             adb logcat -c
             adb shell am start -n br.com.paulo.player/.PlayerActivity --es p "'{\"title\":\"Teste\",\"urls\":[\"https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4\"]}'"
-            sleep 8; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null; echo "ANTES: $(grep -o 'text="⛶[^"]*"' /tmp/u.xml)"
-            B=$(grep -o 'text="⛶[^"]*"[^>]*bounds="\[[0-9]*,[0-9]*\]' /tmp/u.xml | grep -o '\[[0-9]*,[0-9]*\]' | tail -1 | tr -d '[]'); echo "BTN=$B"
-            X=${B%,*}; Y=${B#*,}; adb shell input tap $((X+30)) $((Y+30)); sleep 2
-            adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null; echo "DEPOIS: $(grep -o 'text="⛶[^"]*"' /tmp/u.xml)"
+            sleep 8; adb shell input tap 900 500; sleep 1; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null; echo "ANTES: $(grep -o 'text="[^"]*"' /tmp/u.xml | tr '\n' ' ')"
+            B=$(grep -o 'text="[^"]*\(Tela\|Ajustar\|Esticar\)[^"]*"[^>]*bounds="\[[0-9]*,[0-9]*\]' /tmp/u.xml | grep -o '\[[0-9]*,[0-9]*\]' | tail -1 | tr -d '[]'); echo "BTN=$B"
+            X=${B%,*}; Y=${B#*,}; adb shell input tap 900 500; sleep 1; adb shell input tap $((X+30)) $((Y+30)); sleep 2
+            adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null; echo "DEPOIS: $(grep -o 'text="[^"]*"' /tmp/u.xml | tr '\n' ' ')"
             adb shell dumpsys window | grep -m2 -i "cutout" || true
             adb logcat -d | grep -E "FATAL|AndroidRuntime|VerifyError|Zoom" | head -30
             adb shell pidof br.com.paulo.player || echo SEM_PROCESSO
