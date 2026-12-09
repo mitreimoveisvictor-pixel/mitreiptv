@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '1.9.5';
+  var APP_VER = '1.9.6';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -199,7 +199,7 @@
     else if (!on && st) d.removeChild(st);
   }
 
-  function clearCreds() { try { localStorage.removeItem('mp_creds'); } catch (e) { } }
+  function clearCreds() { try { localStorage.removeItem('mp_creds'); } catch (e) { } pcClear(); }
 
   // ---------- API Xtream Codes ----------
   // As listas (canais, filmes, séries) vêm por HTTPS quando o servidor aceita: no 4G/5G a operadora
@@ -366,12 +366,51 @@
 
   // Guarda as respostas do servidor por 15 min: abrir de novo uma categoria é instantâneo
   var CACHE = {};
+  // ---------- Cache no aparelho: listas abrem na hora e se atualizam por trás ----------
+  var PC_KEEP = { stream_id: 1, series_id: 1, name: 1, stream_icon: 1, cover: 1, container_extension: 1, category_id: 1, category_name: 1 };
+  function pcOk(url) { return /action=get_(live|vod|series)(_categories|_streams)?(&|$)/.test(url); }
+  function pcKey(url) {
+    var s = url.replace(/&t=\d+/, ''), h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return 'mp_pc_' + h.toString(36);
+  }
+  function pcGet(url) { try { return JSON.parse(localStorage.getItem(pcKey(url)) || 'null'); } catch (e) { return null; } }
+  function pcClear() {
+    try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('mp_pc_') === 0) localStorage.removeItem(k); } } catch (e) { }
+  }
+  function pcPut(url, d) {
+    if (!pcOk(url) || !d || typeof d.length !== 'number' || !d.length) return;
+    var out = [];
+    for (var i = 0; i < d.length; i++) {
+      var o = d[i], n = {};
+      if (!o || typeof o !== 'object') continue;
+      for (var k in PC_KEEP) if (o[k] != null && o[k] !== '') n[k] = o[k];
+      out.push(n);
+    }
+    var txt = JSON.stringify({ at: Date.now(), data: out });
+    if (txt.length > 2500000) return;
+    try { localStorage.setItem(pcKey(url), txt); }
+    catch (e) { pcClear(); try { localStorage.setItem(pcKey(url), txt); } catch (e2) { } }
+  }
   function getCached(url, ok, fail, progress) {
     var c = CACHE[url];
     if (c && Date.now() - c.at < 900000) { setTimeout(function () { ok(c.data); }, 0); return null; }
-    return getJSON(url, function (d) { CACHE[url] = { at: Date.now(), data: d }; ok(d); }, function (err) {
+    if (!c && pcOk(url)) {
+      var p = pcGet(url);
+      if (p && p.data && p.data.length) {
+        CACHE[url] = { at: Date.now(), data: p.data };
+        setTimeout(function () { ok(p.data); }, 0);
+        if (Date.now() - (p.at || 0) > 3600000) {        // guardado há mais de 1h: atualiza em segundo plano
+          setTimeout(function () {
+            getJSON(url, function (d) { if (d && d.length) { CACHE[url] = { at: Date.now(), data: d }; pcPut(url, d); } }, function () { });
+          }, 1500);
+        }
+        return null;
+      }
+    }
+    return getJSON(url, function (d) { CACHE[url] = { at: Date.now(), data: d }; pcPut(url, d); ok(d); }, function (err) {
       var alt = httpsFailed(url);           // HTTPS não funcionou neste servidor: volta para HTTP
-      var done = function (d) { CACHE[url] = { at: Date.now(), data: d }; ok(d); };
+      var done = function (d) { CACHE[url] = { at: Date.now(), data: d }; pcPut(url, d); ok(d); };
       var tryNext = function (e2, u2) {
         var nu = switchServer(u2);              // endereço fora do ar: tenta o próximo da lista
         if (nu) { S.req = getJSON(nu, done, function (e3) { tryNext(e3, nu); }, progress); return; }
@@ -385,6 +424,11 @@
   function prefetchCats() {
     if (!S.creds) return;
     var acts = ['get_live_categories', 'get_vod_categories', 'get_series_categories'];
+    // e também a última categoria aberta de cada tipo, para abrir na hora
+    try {
+      var lc = lastCats(), A = { live: 'get_live_streams', movie: 'get_vod_streams', series: 'get_series' };
+      for (var k in A) if (lc[k] && lc[k].charAt(0) !== '_' && /^[\w-]+$/.test(lc[k])) acts.push(A[k] + '&category_id=' + enc(lc[k]));
+    } catch (e) { }
     (function next() {
       var a = acts.shift();
       if (!a) return;
@@ -573,7 +617,7 @@
       var ui = o && o.user_info;
       if (!ui) { if (EDIT_OLD) S.creds = EDIT_OLD; st.textContent = 'Resposta inválida do servidor'; return; }
       if (+ui.auth !== 1) { if (EDIT_OLD) S.creds = EDIT_OLD; st.textContent = 'Usuário ou senha incorretos'; return; }
-      if (EDIT_OLD) { EDIT_OLD = null; $('lCancel').className = 'f btn ghost hidden'; CACHE = {}; try { localStorage.removeItem('mp_last'); } catch (e) { } }
+      if (EDIT_OLD) { EDIT_OLD = null; $('lCancel').className = 'f btn ghost hidden'; CACHE = {}; pcClear(); try { localStorage.removeItem('mp_last'); } catch (e) { } }
       var vsrv = readStream(o);
       if (vsrv) c.stream = vsrv;
       saveCreds(c);
@@ -1966,7 +2010,11 @@
   S.creds = loadCreds();
   fetchSrvList();
   if (IS_PLAY && $('lServer')) $('lServer').placeholder = 'Servidor ou link da lista M3U';
-  if ($('appVer')) $('appVer').textContent = 'versão ' + CUR_VER;
+  if ($('appVer')) {
+    var nv = '';
+    if (NATIVE) { try { nv = NATIVE.nativeVersion ? ' · app ' + NATIVE.nativeVersion() : ' · app antigo'; } catch (e) { nv = ' · app antigo'; } }
+    $('appVer').textContent = 'versão ' + CUR_VER + nv;
+  }
   lsSet('mp_ota_ok', CUR_VER);               // abriu sem erro: esta versão é confiável
   window.onerror = null;
   setTimeout(otaCheck, 8000);
