@@ -30,6 +30,7 @@ jobs:
           rm -rf p/META-INF/*.SF p/META-INF/*.RSA p/META-INF/*.MF
           (cd p && find . -type f | while read f; do mkdir -p "../base/root/$(dirname "$f")"; mv "$f" "../base/root/$f"; done)
           (cd base && zip -qr ../base.zip .)
+          rm -f ../tools/play/mitre-play-unsigned.aab
           java -jar ../bundletool.jar build-bundle --modules=base.zip --output=../tools/play/mitre-play-unsigned.aab
           cd .. && ls -la tools/play/
           java -jar bundletool.jar validate --bundle=tools/play/mitre-play-unsigned.aab | head -20
