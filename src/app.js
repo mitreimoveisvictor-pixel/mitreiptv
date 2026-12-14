@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '1.9.6';
+  var APP_VER = '1.9.7';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -199,7 +199,7 @@
     else if (!on && st) d.removeChild(st);
   }
 
-  function clearCreds() { try { localStorage.removeItem('mp_creds'); } catch (e) { } pcClear(); }
+  function clearCreds() { try { localStorage.removeItem('mp_creds'); } catch (e) { } pcClear(); M3U = null; }
 
   // ---------- API Xtream Codes ----------
   // As listas (canais, filmes, séries) vêm por HTTPS quando o servidor aceita: no 4G/5G a operadora
@@ -207,6 +207,7 @@
   var API_HTTPS = (function () { try { return localStorage.getItem('mp_api_http') !== '1'; } catch (e) { return true; } })();
   function base() {
     var c = S.creds, srv = c.server;
+    if (c.m3u) return 'm3u://lista?x=1';
     if (API_HTTPS && /^http:\/\//i.test(srv)) srv = 'https://' + srv.slice(7);
     return srv + '/player_api.php?username=' + enc(c.user) + '&password=' + enc(c.pass);
   }
@@ -217,7 +218,57 @@
     return 'http://' + url.slice(8);
   }
 
+  // ---------- Lista M3U comum: o app monta categorias e canais a partir do arquivo da lista ----------
+  var M3U = null, M3U_URL = {};
+  function parseM3UList(t) {
+    var lines = String(t || '').split(/\r?\n/), cats = [], catIdx = {}, items = [], name = '', icon = '', grp = '';
+    M3U_URL = {};
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i].trim();
+      if (!l) continue;
+      if (l.indexOf('#EXTINF') === 0) {
+        var c = l.lastIndexOf(','); name = c >= 0 ? l.slice(c + 1).trim() : '';
+        var m = l.match(/tvg-logo="([^"]*)"/); icon = m ? m[1] : '';
+        var g = l.match(/group-title="([^"]*)"/); grp = g && g[1] ? g[1] : 'Outros';
+      } else if (l.charAt(0) !== '#') {
+        if (!catIdx.hasOwnProperty(grp || 'Outros')) { catIdx[grp || 'Outros'] = String(cats.length + 1); cats.push({ category_id: String(cats.length + 1), category_name: grp || 'Outros' }); }
+        var id = 'u' + items.length;
+        M3U_URL[id] = l;
+        items.push({ stream_id: id, name: name || ('Canal ' + (items.length + 1)), stream_icon: icon, category_id: catIdx[grp || 'Outros'] });
+        name = ''; icon = ''; grp = '';
+      }
+    }
+    return { cats: cats, items: items };
+  }
+  function m3uLoad(ok, fail) {
+    if (M3U) { setTimeout(function () { ok(M3U); }, 0); return null; }
+    var x = new XMLHttpRequest();
+    x.open('GET', S.creds.m3u, true);
+    x.timeout = 60000;
+    x.onload = function () {
+      if (x.status !== 200) { fail('A lista respondeu código ' + x.status); return; }
+      var d = parseM3UList(x.responseText);
+      if (!d.items.length) { fail('Nenhum canal encontrado nesse link'); return; }
+      M3U = d; ok(d);
+    };
+    x.onerror = function () { fail('Sem conexão com o link da lista'); };
+    x.ontimeout = function () { fail('O link da lista demorou para responder'); };
+    x.send();
+    return x;
+  }
+  function m3uApi(url, ok, fail) {
+    var a = (url.match(/[?&]action=([a-z_]+)/) || [])[1] || '', cat = (url.match(/[?&]category_id=([^&]+)/) || [])[1];
+    var req = m3uLoad(function (d) {
+      if (!a) ok({ user_info: { auth: 1 }, server_info: {} });
+      else if (a === 'get_live_categories') ok(d.cats);
+      else if (a === 'get_live_streams') ok(cat ? d.items.filter(function (o) { return o.category_id === decodeURIComponent(cat); }) : d.items);
+      else if (a === 'get_short_epg') ok({ epg_listings: [] });
+      else ok([]);
+    }, fail);
+    return req || { abort: function () { } };
+  }
   function getJSON(url, ok, fail, progress) {
+    if (url.indexOf('m3u://') === 0) return m3uApi(url, ok, fail);
     var x = new XMLHttpRequest();
     x.open('GET', url, true);
     x.timeout = 45000;
@@ -368,7 +419,7 @@
   var CACHE = {};
   // ---------- Cache no aparelho: listas abrem na hora e se atualizam por trás ----------
   var PC_KEEP = { stream_id: 1, series_id: 1, name: 1, stream_icon: 1, cover: 1, container_extension: 1, category_id: 1, category_name: 1 };
-  function pcOk(url) { return /action=get_(live|vod|series)(_categories|_streams)?(&|$)/.test(url); }
+  function pcOk(url) { return url.indexOf('m3u://') !== 0 && /action=get_(live|vod|series)(_categories|_streams)?(&|$)/.test(url); }
   function pcKey(url) {
     var s = url.replace(/&t=\d+/, ''), h = 5381;
     for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
@@ -451,7 +502,11 @@
     if (!m) return null;
     u = param(s, 'username') || (u || '').trim();
     p = param(s, 'password') || (p || '').trim();
-    if (!u || !p) return null;
+    if (!u || !p) {
+      // Lista M3U comum (sem usuário e senha): o app lê a lista direto do link
+      if (!u && !p && /\/[^\/]+[\/?.][^\/]*$/.test(s.replace(/^https?:\/\//i, ''))) return { m3u: s, server: m[1], user: '', pass: '' };
+      return null;
+    }
     var server = m[1];
     // Versão web aberta em site seguro (https): o navegador só aceita servidor https.
     if (location.protocol === 'https:') server = server.replace(/^http:/i, 'https:');
@@ -484,6 +539,7 @@
     }, function () { });
   }
   function liveUrls(id) {
+    if (S.creds.m3u) return M3U_URL[id] ? [M3U_URL[id]] : [];
     var c = S.creds, tail = '/live/' + c.user + '/' + c.pass + '/' + id;
     var out = [streamServer() + tail + '.m3u8', streamServer() + tail + '.ts'];
     if (streamServer() !== c.server) out.push(c.server + tail + '.m3u8');
@@ -612,12 +668,13 @@
     st.textContent = 'Conectando...';
     st.className = 'status busy';
     S.creds = c;
+    if (c.m3u) { M3U = null; CACHE = {}; }
     getCached(base() + '&t=' + Date.now(), function (o) {
       st.className = 'status err';
       var ui = o && o.user_info;
       if (!ui) { if (EDIT_OLD) S.creds = EDIT_OLD; st.textContent = 'Resposta inválida do servidor'; return; }
       if (+ui.auth !== 1) { if (EDIT_OLD) S.creds = EDIT_OLD; st.textContent = 'Usuário ou senha incorretos'; return; }
-      if (EDIT_OLD) { EDIT_OLD = null; $('lCancel').className = 'f btn ghost hidden'; CACHE = {}; pcClear(); try { localStorage.removeItem('mp_last'); } catch (e) { } }
+      if (EDIT_OLD) { EDIT_OLD = null; $('lCancel').className = 'f btn ghost hidden'; CACHE = {}; M3U = null; pcClear(); try { localStorage.removeItem('mp_last'); } catch (e) { } }
       var vsrv = readStream(o);
       if (vsrv) c.stream = vsrv;
       saveCreds(c);
@@ -641,7 +698,7 @@
   function editAccount() {
     if (!S.creds) return;
     EDIT_OLD = JSON.parse(JSON.stringify(S.creds));
-    $('lServer').value = S.creds.server || '';
+    $('lServer').value = S.creds.m3u || S.creds.server || '';
     $('lUser').value = S.creds.user || '';
     $('lPass').value = S.creds.pass || '';
     $('lStatus').textContent = 'Altere o que precisar e toque em Entrar.';
@@ -1323,7 +1380,11 @@
     if (NATIVE) {
       if (S.screen === 'series') S.seriesFocus = cur;
       var payload;
-      if (p.live) {
+      if (p.live && S.creds.m3u) {
+        var mc = p.list[p.index];
+        payload = { live: false, title: mc.name, urls: liveUrls(mc.id), start: 0 };
+        S.nativeVod = null;
+      } else if (p.live) {
         // envia uma "janela" de até 1500 canais em volta do escolhido (limite de tamanho do Android)
         var from = Math.max(0, p.index - 750), to = Math.min(p.list.length, from + 1500);
         payload = { live: true, index: p.index - from, server: streamServer(), user: S.creds.user, pass: S.creds.pass,
