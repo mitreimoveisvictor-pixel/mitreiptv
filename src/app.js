@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '1.9.7';
+  var APP_VER = '1.9.8';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -279,7 +279,7 @@
         try { data = JSON.parse(x.responseText); } catch (e) { fail('Resposta inválida do servidor'); return; }
         ok(data);
       } else {
-        fail('Servidor respondeu código ' + x.status);
+        fail(x.status === 403 || x.status === 401 ? 'Servidor respondeu código ' + x.status + ' (acesso negado: confira se a conta está ativa)' : 'Servidor respondeu código ' + x.status);
       }
     };
     x.onerror = function () { fail('Sem conexão com o servidor'); };
@@ -394,23 +394,25 @@
   }
   // Troca para o próximo endereço da lista (só se o login atual for de um endereço da lista)
   var SRV_TRIED = {};
-  function nextServer() {
+  function nextServer(denied) {
     var l = srvList(), cur = origin(S.creds && S.creds.server), inList = false, cand = [];
     for (var i = 0; i < l.length; i++) if (origin(l[i]) === cur) inList = true;
-    if (inList) cand = l.slice();
+    // primeiro volta para o servidor do login original (se o app tinha trocado)
+    if (S.creds && S.creds.orig) cand.push(S.creds.orig);
+    if (inList || denied) cand = cand.concat(l);
     // O servidor de vídeo do próprio painel (server_info) também responde a lista: é a última reserva
     if (S.creds && S.creds.stream) cand.push(S.creds.stream);
     SRV_TRIED[cur] = 1;
     for (var j = 0; j < cand.length; j++) if (!SRV_TRIED[origin(cand[j])]) return cand[j];
     return null;
   }
-  function switchServer(url) {
+  function switchServer(url, denied) {
     if (!/player_api\.php/.test(url)) return null;
-    var n = nextServer();
+    var n = nextServer(denied);
     if (!n) return null;
     SRV_TRIED[origin(n)] = 1;
-    S.creds.server = n;
-    try { if (localStorage.getItem('mp_creds')) saveCreds(S.creds); } catch (e) { }
+    if (S.creds && !S.creds.orig) S.creds.orig = S.creds.server;
+    S.creds.server = n;                          // só fica salvo se o servidor novo responder (ver getCached)
     toast('Servidor principal fora do ar · usando reserva', 4000);
     return url.replace(/^https?:\/\/[^\/?#]+/i, n);
   }
@@ -461,9 +463,13 @@
     }
     return getJSON(url, function (d) { CACHE[url] = { at: Date.now(), data: d }; pcPut(url, d); ok(d); }, function (err) {
       var alt = httpsFailed(url);           // HTTPS não funcionou neste servidor: volta para HTTP
-      var done = function (d) { CACHE[url] = { at: Date.now(), data: d }; pcPut(url, d); ok(d); };
+      var done = function (d) {
+        CACHE[url] = { at: Date.now(), data: d }; pcPut(url, d);
+        try { if (localStorage.getItem('mp_creds')) saveCreds(S.creds); } catch (e) { }
+        ok(d);
+      };
       var tryNext = function (e2, u2) {
-        var nu = switchServer(u2);              // endereço fora do ar: tenta o próximo da lista
+        var nu = switchServer(u2, /código 40[13]/.test(e2));              // endereço fora do ar: tenta o próximo da lista
         if (nu) { S.req = getJSON(nu, done, function (e3) { tryNext(e3, nu); }, progress); return; }
         fail(e2);
       };
@@ -677,6 +683,7 @@
       if (EDIT_OLD) { EDIT_OLD = null; $('lCancel').className = 'f btn ghost hidden'; CACHE = {}; M3U = null; pcClear(); try { localStorage.removeItem('mp_last'); } catch (e) { } }
       var vsrv = readStream(o);
       if (vsrv) c.stream = vsrv;
+      if (!c.orig) c.orig = c.server;
       saveCreds(c);
       var exp = +ui.exp_date;
       if (exp) {
