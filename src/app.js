@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '1.9.8';
+  var APP_VER = '1.9.9';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -2073,6 +2073,41 @@
     back();
   };
 
+  // ---------- Correção automática: o app tinha ficado preso no servidor de vídeo do painel ----------
+  // (versões 1.9.2 a 1.9.7 salvavam esse endereço no lugar do servidor da lista e as categorias davam erro 403)
+  function serverStuck() {
+    var c = S.creds;
+    return !!(c && !c.m3u && c.server && c.stream && origin(c.server) === origin(c.stream));
+  }
+  function repairServer(done, onlyOrig) {
+    var c = S.creds, cand = [], seen = {}, i = 0, l = onlyOrig ? [] : srvList();
+    if (c.orig) cand.push(c.orig);
+    for (var k = 0; k < l.length; k++) cand.push(l[k]);
+    seen[origin(c.server)] = 1;
+    (function next() {
+      while (i < cand.length && seen[origin(cand[i])]) i++;
+      if (i >= cand.length) { done(false); return; }
+      var srv = String(cand[i++]).replace(/\/+$/, '');
+      seen[origin(srv)] = 1;
+      var url = srv + '/player_api.php?username=' + enc(c.user) + '&password=' + enc(c.pass) + '&t=' + Date.now();
+      var x = new XMLHttpRequest(), fin = false;
+      var bad = function () { if (!fin) { fin = true; next(); } };
+      x.open('GET', url, true);
+      x.timeout = 9000;
+      x.onerror = bad; x.ontimeout = bad;
+      x.onload = function () {
+        if (fin) return; fin = true;
+        var o = null; try { o = x.status === 200 ? JSON.parse(x.responseText) : null; } catch (e) { }
+        if (o && o.user_info && +o.user_info.auth === 1) {
+          c.server = srv; c.orig = srv; saveCreds(c);
+          CACHE = {}; SRV_TRIED = {};
+          done(true);
+        } else next();
+      };
+      x.send();
+    })();
+  }
+
   S.hidden = loadHidden();
   S.fav = loadFav();
   S.creds = loadCreds();
@@ -2088,8 +2123,15 @@
   setTimeout(otaCheck, 8000);
   setTimeout(lgKeepAlive, 5000);
   setTimeout(apkCheck, 4000);
-  if (S.creds) {
+  if (S.creds && serverStuck()) {
+    toast('Ajustando o servidor da sua lista…', 6000);
+    repairServer(function () { openHome(); });   // volta sozinho para um servidor da lista que funcione
+  } else if (S.creds) {
     openHome();
+    // estava num servidor reserva: se o original voltou, retorna para ele (em segundo plano)
+    if (S.creds.orig && !S.creds.m3u && origin(S.creds.orig) !== origin(S.creds.server)) {
+      setTimeout(function () { repairServer(function (ok) { if (ok) toast('Servidor principal de volta', 3000); }, true); }, 6000);
+    }
   } else {
     show('login');
     setFocus($('lServer'));
