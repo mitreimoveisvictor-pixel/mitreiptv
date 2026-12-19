@@ -3,6 +3,8 @@ on:
   push:
     paths: ['tools/test/atv-*.apk', '.github/workflows/testar-ativacao.yml']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   teste:
     runs-on: ubuntu-latest
@@ -23,3 +25,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: telas, path: out/*.png }
+      - name: Guardar telas
+        if: always()
+        run: |
+          git config user.name "Mitre IPTV"; git config user.email "mitreimoveis.victor@gmail.com"
+          git checkout --orphan testes-telas; git rm -rfq --cached . ; git add -f out/*.png; git commit -qm telas; git push -f origin testes-telas
