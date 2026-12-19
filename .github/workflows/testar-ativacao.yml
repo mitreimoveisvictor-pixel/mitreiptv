@@ -20,3 +20,6 @@ jobs:
           script: |
             adb wait-for-device; adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'; sleep 10
             bash tools/test/atv.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: telas, path: out/*.png }
