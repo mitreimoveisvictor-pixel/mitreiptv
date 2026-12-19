@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '1.9.9';
+  var APP_VER = '1.9.10';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -220,6 +220,7 @@
 
   // ---------- Lista M3U comum: o app monta categorias e canais a partir do arquivo da lista ----------
   var M3U = null, M3U_URL = {};
+  var GRP_PT = { General: 'Variedades', Undefined: 'Outros', Movies: 'Filmes', Entertainment: 'Entretenimento', Religious: 'Religiosos', News: 'Notícias', Sports: 'Esportes', Series: 'Séries', Kids: 'Infantil', Music: 'Música', Education: 'Educação', Documentary: 'Documentários', Culture: 'Cultura', Legislative: 'Legislativo', Lifestyle: 'Estilo de vida', Business: 'Negócios', Comedy: 'Comédia', Animation: 'Desenhos', Family: 'Família', Classic: 'Clássicos', Cooking: 'Culinária', Outdoor: 'Natureza', Travel: 'Viagem', Weather: 'Clima', Science: 'Ciência', Auto: 'Carros', Shop: 'Compras', Relax: 'Relaxar' };
   function parseM3UList(t) {
     var lines = String(t || '').split(/\r?\n/), cats = [], catIdx = {}, items = [], name = '', icon = '', grp = '';
     M3U_URL = {};
@@ -229,7 +230,7 @@
       if (l.indexOf('#EXTINF') === 0) {
         var c = l.lastIndexOf(','); name = c >= 0 ? l.slice(c + 1).trim() : '';
         var m = l.match(/tvg-logo="([^"]*)"/); icon = m ? m[1] : '';
-        var g = l.match(/group-title="([^"]*)"/); grp = g && g[1] ? g[1] : 'Outros';
+        var g = l.match(/group-title="([^"]*)"/); grp = g && g[1] ? g[1] : 'Outros'; grp = GRP_PT[grp] || grp;
       } else if (l.charAt(0) !== '#') {
         if (!catIdx.hasOwnProperty(grp || 'Outros')) { catIdx[grp || 'Outros'] = String(cats.length + 1); cats.push({ category_id: String(cats.length + 1), category_name: grp || 'Outros' }); }
         var id = 'u' + items.length;
@@ -2113,6 +2114,11 @@
   S.creds = loadCreds();
   fetchSrvList();
   if (IS_PLAY && $('lServer')) $('lServer').placeholder = 'Servidor ou link da lista M3U';
+  // Play Store: já deixa uma lista grátis de canais abertos preenchida para quem abre o app pela primeira vez
+  if (IS_PLAY && !S.creds && $('lServer') && !$('lServer').value) {
+    $('lServer').value = 'https://iptv-org.github.io/iptv/languages/por.m3u';
+    if ($('lStatus')) { $('lStatus').className = 'status'; $('lStatus').textContent = 'Já deixamos uma lista grátis de canais abertos para você testar. Toque em Entrar. (Se tiver a sua lista, é só trocar o link.)'; }
+  }
   if ($('appVer')) {
     var nv = '';
     if (NATIVE) { try { nv = NATIVE.nativeVersion ? ' · app ' + NATIVE.nativeVersion() : ' · app antigo'; } catch (e) { nv = ' · app antigo'; } }
