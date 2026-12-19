@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mitre IPTV · Ativar meu acesso</title>
+<link rel="icon" href="../favicon.png">
+<meta property="og:title" content="Mitre IPTV · Seu acesso está pronto">
+<meta property="og:description" content="Toque para instalar e abrir o app já com a sua conta.">
+<meta property="og:image" content="https://mitreimoveisvictor-pixel.github.io/mitreiptv/icone.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;background:radial-gradient(circle at 30% 0%,#3A1D7A 0%,#160B33 65%);display:flex;align-items:center;justify-content:center;padding:20px}
+.box{width:100%;max-width:440px;text-align:center}
+img{width:96px;height:96px;border-radius:22px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+h1{font-size:26px;margin:16px 0 4px}h1 b{color:#FFB066}
+p{color:#D9D1F5;margin:6px 0}
+.btn{display:block;width:100%;padding:16px;border-radius:14px;background:linear-gradient(135deg,#FF8A1F,#FF5F1F);color:#fff;font-weight:700;font-size:18px;text-decoration:none;margin-top:18px;box-shadow:0 6px 20px rgba(255,110,31,.35)}
+.btn.sec{background:rgba(255,255,255,.1);box-shadow:none;font-size:15px;padding:13px;font-weight:600}
+.code{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:10px;background:rgba(0,0,0,.3);font-family:ui-monospace,monospace;letter-spacing:.12em;font-size:20px}
+.small{font-size:13px;color:#A79BD4;margin-top:18px}
+.step{text-align:left;background:rgba(255,255,255,.06);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px}
+.step b{color:#FFB066}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="box">
+  <img src="../icone.png" alt="">
+  <h1>Mitre <b>IPTV</b></h1>
+  <p id="msg">Seu acesso está pronto. Toque no botão abaixo: o app instala e já abre na sua conta, sem digitar nada.</p>
+  <div id="teste" class="step hide"><b>Primeira vez?</b> Antes de instalar, toque aqui e depois em <b>Tornar-se um testador</b> (Become a tester):<br><a class="btn sec" href="https://play.google.com/apps/testing/br.com.paulo.player" target="_blank">1. Ativar o teste na Play Store</a></div>
+  <a id="go" class="btn" href="#">Instalar / Abrir o Mitre IPTV</a>
+  <a id="apk" class="btn sec hide" href="https://github.com/mitreimoveisvictor-pixel/mitreiptv/releases/latest/download/MitreIPTV.apk">Sem Play Store? Baixar o app (TV Box)</a>
+  <p class="small hide" id="apkInfo">Depois de instalar o app baixado, volte nesta página e toque no botão laranja.</p>
+  <div class="code" id="code"></div>
+  <p class="small" id="tv">Na TV: abra o Mitre IPTV, digite esse código no primeiro campo e toque em Entrar.</p>
+</div>
+<script>
+// Enquanto o app estiver em teste fechado na Play Store, mostra o passo de "testador".
+var TESTE = true;
+var PKG = 'br.com.paulo.player';
+var m = location.search.match(/[?&]c=([A-Za-z0-9]{4,20})/);
+var c = m ? m[1].toUpperCase() : '';
+var play = 'https://play.google.com/store/apps/details?id=' + PKG + (c ? '&referrer=' + encodeURIComponent('c=' + c) : '');
+var android = /Android/i.test(navigator.userAgent);
+document.getElementById('code').textContent = c || '—';
+if (!c) { document.getElementById('msg').textContent = 'Link incompleto. Peça o seu link de acesso novamente.'; document.getElementById('go').classList.add('hide'); }
+if (TESTE) document.getElementById('teste').classList.remove('hide');
+var go = document.getElementById('go');
+if (android) {
+  // Com o app instalado, abre direto nele; sem o app, o Chrome leva para a Play Store com o código junto.
+  go.href = 'intent://ativar?c=' + c + '#Intent;scheme=mitreiptv;package=' + PKG + ';S.browser_fallback_url=' + encodeURIComponent(play) + ';end';
+  document.getElementById('apk').classList.remove('hide');
+  document.getElementById('apkInfo').classList.remove('hide');
+} else {
+  go.href = play;
+  go.textContent = 'Abrir na Play Store';
+  document.getElementById('msg').textContent = 'Abra este link no celular Android ou na TV Box. O app instala e já entra na sua conta.';
+}
+</script>
+</body>
+</html>

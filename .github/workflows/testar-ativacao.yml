@@ -1,0 +1,22 @@
+name: Testar ativacao pelo link
+on:
+  push:
+    paths: ['tools/test/atv-*.apk', '.github/workflows/testar-ativacao.yml']
+  workflow_dispatch:
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          script: |
+            adb wait-for-device; adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'; sleep 10
+            for V in apk play; do echo "=== $V"; adb uninstall br.com.paulo.player >/dev/null 2>&1; adb install -r tools/test/atv-$V.apk; adb logcat -c; adb shell am start -a android.intent.action.VIEW -d "'mitreiptv://ativar?c=TESTE2026'"; sleep 35; adb exec-out screencap -p > /tmp/$V.png; echo "IMG_$V $(base64 -w0 /tmp/$V.png)"; adb logcat -d | grep -E "FATAL|AndroidRuntime|VerifyError|chromium.*Console" | head -20; adb shell pidof br.com.paulo.player || echo SEM_PROCESSO; done
