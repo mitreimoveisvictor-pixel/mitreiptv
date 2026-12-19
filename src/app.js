@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '1.9.10';
+  var APP_VER = '2.0.0';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -573,8 +573,8 @@
 
   // ---------- Telas e foco ----------
   function show(name) {
-    ['login', 'start', 'home', 'series', 'player'].forEach(function (n) {
-      $(n).className = 'screen' + (n === name ? '' : ' hidden');
+    ['login', 'start', 'home', 'series', 'player', 'block'].forEach(function (n) {
+      if ($(n)) $(n).className = 'screen' + (n === name ? '' : ' hidden');
     });
     S.screen = name;
     if (name !== 'home') stopPreview();
@@ -667,6 +667,11 @@
   // ---------- Login ----------
   function doLogin() {
     var sv = $('lServer').value.trim();
+    // código de ativação digitado no primeiro campo (ex.: TV): busca a conta do cliente
+    if (/^[A-Za-z0-9]{6,12}$/.test(sv) && !/\./.test(sv) && !$('lUser').value.trim() && !$('lPass').value.trim()) {
+      try { localStorage.removeItem('mp_atv_off'); } catch (e0) { }
+      atvStart(sv.toUpperCase(), true); return;
+    }
     if (!sv && $('lUser').value.trim() && $('lPass').value.trim() && srvList().length) sv = srvList()[0];   // servidor vazio: usa o da lista
     var c = parseInput(sv, $('lUser').value, $('lPass').value);
     var st = $('lStatus');
@@ -1622,6 +1627,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     var el;
+    if (atvClick(t)) return;
     if (t.id === 'lBtn') { doLogin(); return; }
     if (t.id === 'lEye') {
       var pw = $('lPass');
@@ -1657,6 +1663,7 @@
         clearCreds();
         stopPreview();
         try { localStorage.removeItem('mp_last'); } catch (e) { }
+        if (ATV) { lsSet('mp_atv_off', ATV.code); ATV = null; atvSave(); }
         S.creds = null;
         abortReq();
         $('lPass').value = '';
@@ -2109,13 +2116,223 @@
     })();
   }
 
+  // qrcode-generator 1.4.4 (c) Kazuhiko Arase, licença MIT — desenha o QR Code do PIX
+  var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+  // ---------- Ativação pelo link do cliente (cadastro no painel) ----------
+  // O cliente recebe um link com um código. O app busca no servidor a lista, o usuário e a senha dele
+  // e entra sozinho. No vencimento, mostra a tela de renovação (PIX) até o pagamento ser liberado no painel.
+  var ATV_URL = 'https://xvtzbihfwtoufmocfcjl.supabase.co/rest/v1/rpc/iptv_ativar';
+  var ATV_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2dHpiaWhmd3RvdWZtb2NmY2psIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3MjA3NjEsImV4cCI6MjEwOTI5Njc2MX0.e0SSlGeu9l4BRNcv96ndBH07Nm76tLENh5qluZLYHKI';
+  var ATV = null, ATV_BUSY = false, ATV_SEEN = '';
+  function atvLoad() { try { var a = JSON.parse(lsGet('mp_atv') || 'null'); return a && a.code ? a : null; } catch (e) { return null; } }
+  function atvSave() { try { if (ATV) localStorage.setItem('mp_atv', JSON.stringify(ATV)); else localStorage.removeItem('mp_atv'); } catch (e) { } }
+  function atvClean(c) {
+    c = String(c || '');
+    var m = c.match(/(?:^|[?&])c(?:=|%3D)([A-Za-z0-9]{4,20})/i);
+    if (m) c = m[1];
+    c = c.replace(/\s+/g, '').toUpperCase();
+    return /^[A-Z0-9]{4,20}$/.test(c) ? c : '';
+  }
+  function atvIncoming() {                     // código novo que chegou pelo link ou pela instalação
+    var c = '';
+    try { if (NATIVE && NATIVE.refCode) c = NATIVE.refCode() || ''; } catch (e) { }
+    if (!c) { var m = String(location.search || '').match(/[?&]c=([A-Za-z0-9]{4,20})/); if (m) c = m[1]; }
+    return atvClean(c);
+  }
+  function atvToday() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function atvDateBR(s) { var p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+  function atvExpiredLocal() { return !!(ATV && ATV.vence && (ATV.vence < atvToday() || ATV.ativo === false)); }
+  function atvCall(code, ok, fail) {
+    var x = new XMLHttpRequest();
+    try {
+      x.open('POST', ATV_URL, true);
+      x.timeout = 15000;
+      x.setRequestHeader('apikey', ATV_KEY);
+      x.setRequestHeader('Authorization', 'Bearer ' + ATV_KEY);
+      x.setRequestHeader('Content-Type', 'application/json');
+    } catch (e) { fail('sem conexão'); return; }
+    x.onload = function () {
+      var o = null;
+      try { o = JSON.parse(x.responseText); } catch (e) { }
+      if (x.status === 200 && o) ok(o); else fail('código ' + x.status);
+    };
+    x.onerror = function () { fail('sem internet'); };
+    x.ontimeout = function () { fail('sem resposta'); };
+    x.send(JSON.stringify({ p_codigo: code }));
+  }
+  function atvSame(c) {
+    var o = S.creds;
+    return !!(o && c && (o.m3u || '') === (c.m3u || '') && (o.user || '') === (c.user || '') &&
+      (o.pass || '') === (c.pass || '') && origin(o.orig || o.server) === origin(c.server));
+  }
+  // fg = o cliente está esperando (primeira ativação ou tela de renovação)
+  function atvRun(fg) {
+    if (!ATV || ATV_BUSY) return;
+    ATV_BUSY = true;
+    var st = $('lStatus');
+    if (fg && S.screen === 'login' && st) { st.className = 'status busy'; st.textContent = 'Ativando sua conta…'; }
+    atvCall(ATV.code, function (o) {
+      ATV_BUSY = false;
+      if (o.erro) {
+        if (fg && st) { st.className = 'status err'; st.textContent = 'Código de ativação ' + ATV.code + ' não encontrado. Fale com quem te enviou o link.'; }
+        if (fg) { ATV = null; atvSave(); }
+        return;
+      }
+      ATV.nome = o.nome; ATV.vence = o.vence; ATV.ativo = o.ativo !== false;
+      ATV.pix = { chave: o.pix_chave || '', nome: o.pix_nome || '', cidade: o.pix_cidade || '', valor: +o.valor || 0, whats: o.whatsapp || '', play: !!o.pix_na_play };
+      atvSave();
+      if (!o.ok) {                             // venceu ou foi pausado: tira o acesso deste aparelho
+        clearCreds(); S.creds = null;
+        try { localStorage.removeItem('mp_last'); } catch (e) { }
+        atvBlock();
+        return;
+      }
+      var c = parseInput(o.servidor, o.usuario || '', o.senha || '');
+      if (!c) { if (fg && st) { st.className = 'status err'; st.textContent = 'Os dados da sua lista estão incompletos. Fale com o suporte.'; } return; }
+      if (S.screen === 'block') { show('login'); }
+      if (atvSame(c) && S.creds) { if (fg || S.screen === 'login') openHome(); return; }
+      // dados novos (primeira vez, ou o fornecedor trocou servidor/usuário/senha): entra sozinho
+      clearCreds(); S.creds = null; EDIT_OLD = null;
+      $('lServer').value = c.m3u || o.servidor || '';
+      $('lUser').value = c.user || '';
+      $('lPass').value = c.pass || '';
+      show('login');
+      doLogin();
+      setTimeout(function () { if (S.creds && S.screen !== 'login') toast('Bem-vindo(a), ' + (ATV.nome || '') + '! Acesso válido até ' + atvDateBR(ATV.vence), 6000); }, 4000);
+    }, function (err) {
+      ATV_BUSY = false;
+      if (!fg) return;
+      if (S.screen === 'block') { toast('Sem conexão para verificar (' + err + '). Tente de novo.', 4000); return; }
+      if (st) { st.className = 'status err'; st.textContent = 'Sem internet para ativar (' + err + '). Tentando de novo…'; }
+      setTimeout(function () { atvRun(true); }, 6000);
+    });
+  }
+  function atvStart(code, fg) {
+    ATV = { code: code };
+    atvSave();
+    atvRun(fg);
+  }
+
+  // ---------- PIX "copia e cola" (padrão do Banco Central) ----------
+  function pixTLV(id, v) { v = String(v); return id + (v.length < 10 ? '0' : '') + v.length + v; }
+  function pixCRC(s) {
+    var c = 0xFFFF;
+    for (var i = 0; i < s.length; i++) {
+      c ^= s.charCodeAt(i) << 8;
+      for (var j = 0; j < 8; j++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF;
+    }
+    return ('000' + c.toString(16).toUpperCase()).slice(-4);
+  }
+  function pixAscii(s, n) {
+    s = String(s || '');
+    var a = 'ÁÀÂÃÄáàâãäÉÈÊËéèêëÍÌÎÏíìîïÓÒÔÕÖóòôõöÚÙÛÜúùûüÇçÑñ', b = 'AAAAAaaaaaEEEEeeeeIIIIiiiiOOOOOoooooUUUUuuuuCcNn', r = '';
+    for (var i = 0; i < s.length; i++) { var k = a.indexOf(s.charAt(i)); r += k >= 0 ? b.charAt(k) : s.charAt(i); }
+    return r.replace(/[^A-Za-z0-9 .\-]/g, '').toUpperCase().slice(0, n).trim();
+  }
+  function pixCode(p, txid) {
+    var s = pixTLV('00', '01') + pixTLV('26', pixTLV('00', 'br.gov.bcb.pix') + pixTLV('01', p.chave)) +
+      pixTLV('52', '0000') + pixTLV('53', '986') + (p.valor > 0 ? pixTLV('54', p.valor.toFixed(2)) : '') +
+      pixTLV('58', 'BR') + pixTLV('59', pixAscii(p.nome, 25) || 'MITRE IPTV') + pixTLV('60', pixAscii(p.cidade, 15) || 'MOSSORO') +
+      pixTLV('62', pixTLV('05', String(txid || '***').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***')) + '6304';
+    return s + pixCRC(s);
+  }
+  function qrSvg(text) {
+    try {
+      var q = qrcode(0, 'M'); q.addData(text); q.make();
+      var n = q.getModuleCount(), d = '';
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + 4) + ' ' + (r + 4) + 'h1v1h-1z';
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (n + 8) + ' ' + (n + 8) + '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+    } catch (e) { return ''; }
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
+
+  // ---------- Tela de renovação ----------
+  function atvBlock() {
+    var b = $('block');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'block';
+      b.className = 'screen hidden';
+      document.body.appendChild(b);
+    }
+    var p = (ATV && ATV.pix) || {};
+    var showPix = p.chave && (!IS_PLAY || p.play);
+    var pc = showPix ? pixCode(p, ATV.code) : '';
+    var pausado = ATV && ATV.ativo === false;
+    var wa = p.whats ? String(p.whats).replace(/\D/g, '') : '';
+    if (wa && wa.length <= 11) wa = '55' + wa;
+    var h = '<div class="blkBox">' +
+      '<div class="blkLogo">Mitre <b>IPTV</b></div>' +
+      '<h2>' + (ATV && ATV.nome ? 'Olá, ' + esc(String(ATV.nome).split(' ')[0]) + '!' : 'Olá!') + '</h2>' +
+      '<p class="blkMsg">' + (pausado ? 'Seu acesso está <b>pausado</b>.' :
+        'Seu acesso venceu em <b>' + esc(atvDateBR(ATV && ATV.vence)) + '</b>.') + '<br>Renove para voltar a assistir canais, filmes e séries.</p>';
+    if (showPix) {
+      h += '<div class="blkPix"><div class="blkQr">' + qrSvg(pc) + '</div><div class="blkInfo">' +
+        (p.valor > 0 ? '<div class="blkVal">R$ ' + p.valor.toFixed(2).replace('.', ',') + '</div>' : '') +
+        '<div>Pague com o PIX: abra o app do seu banco, toque em <b>PIX › Ler QR Code</b> e aponte para a tela.</div>' +
+        '<div class="blkCode">' + esc(pc) + '</div>' +
+        '<div id="atvCopy" class="f btn ghost">Copiar código PIX</div></div></div>';
+    } else {
+      h += '<p>Fale com quem te enviou o acesso para renovar.</p>';
+    }
+    if (wa) h += '<div id="atvWa" class="f btn ghost" data-wa="' + wa + '">' + (showPix ? 'Já paguei: enviar comprovante no WhatsApp' : 'Falar no WhatsApp') + '</div>';
+    h += '<div id="atvCheck" class="f btn">Já renovei: liberar meu acesso</div>' +
+      '<p class="blkSmall">Código do cliente: ' + esc(ATV ? ATV.code : '') + '</p></div>';
+    b.innerHTML = h;
+    show('block');
+    setFocus($('atvCheck'));
+  }
+  function atvClick(t) {
+    if (t.id === 'atvCheck') { toast('Verificando…', 2000); atvRun(true); return true; }
+    if (t.id === 'atvCopy') {
+      var p = (ATV && ATV.pix) || {}, pc = pixCode(p, ATV.code), ok = false;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(pc); ok = true; } } catch (e) { }
+      if (!ok) {
+        try { var ta = document.createElement('textarea'); ta.value = pc; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); document.body.removeChild(ta); } catch (e2) { }
+      }
+      toast(ok ? 'Código PIX copiado. Cole no app do seu banco.' : 'Não deu para copiar. Use o QR Code.', 4000);
+      return true;
+    }
+    if (t.id === 'atvWa') {
+      var msg = 'Olá! Paguei a renovação do Mitre IPTV. Código do cliente: ' + (ATV ? ATV.code : '') + (ATV && ATV.nome ? ' (' + ATV.nome + ')' : '');
+      var url = 'https://wa.me/' + t.getAttribute('data-wa') + '?text=' + encodeURIComponent(msg);
+      try { if (NATIVE && NATIVE.openUrl) { NATIVE.openUrl(url); return true; } } catch (e) { }
+      try { window.open(url, '_blank'); } catch (e3) { location.href = url; }
+      return true;
+    }
+    return false;
+  }
+  function atvTick() {                         // novo link aberto com o app ligado, e checagem do vencimento
+    var c = atvIncoming();
+    if (c && c === lsGet('mp_atv_off')) c = '';   // o cliente saiu da conta: não entra de novo sozinho com o mesmo link
+    if (c && c !== ATV_SEEN) {
+      ATV_SEEN = c;
+      if (!ATV || ATV.code !== c) { atvStart(c, true); return; }
+    }
+    if (ATV && S.screen !== 'block' && S.screen !== 'player' && atvExpiredLocal()) {
+      clearCreds(); S.creds = null; atvBlock();
+      atvRun(false);                           // se já foi renovado no painel, libera sozinho
+    }
+  }
+
   S.hidden = loadHidden();
   S.fav = loadFav();
   S.creds = loadCreds();
   fetchSrvList();
   if (IS_PLAY && $('lServer')) $('lServer').placeholder = 'Servidor ou link da lista M3U';
   // Play Store: já deixa uma lista grátis de canais abertos preenchida para quem abre o app pela primeira vez
-  if (IS_PLAY && !S.creds && $('lServer') && !$('lServer').value) {
+  ATV = atvLoad();
+  var ATV_NEW = atvIncoming();
+  if (ATV_NEW && ATV_NEW === lsGet('mp_atv_off')) ATV_NEW = '';
+  ATV_SEEN = ATV_NEW;
+  if (ATV_NEW && (!ATV || ATV.code !== ATV_NEW)) { ATV = { code: ATV_NEW }; atvSave(); S.creds = null; clearCreds(); }
+  if ($('lBtn') && !$('lHint')) {
+    var hint = document.createElement('p');
+    hint.id = 'lHint'; hint.className = 'lHint';
+    hint.textContent = 'Recebeu um código de ativação? Digite só o código no primeiro campo e toque em Entrar.';
+    $('lBtn').parentNode.insertBefore(hint, $('lBtn').nextSibling);
+  }
+  if (IS_PLAY && !S.creds && !ATV && $('lServer') && !$('lServer').value) {
     $('lServer').value = 'https://iptv-org.github.io/iptv/languages/por.m3u';
     if ($('lStatus')) { $('lStatus').className = 'status'; $('lStatus').textContent = 'Já deixamos uma lista grátis de canais abertos para você testar. Toque em Entrar. (Se tiver a sua lista, é só trocar o link.)'; }
   }
@@ -2129,11 +2346,17 @@
   setTimeout(otaCheck, 8000);
   setTimeout(lgKeepAlive, 5000);
   setTimeout(apkCheck, 4000);
-  if (S.creds && serverStuck()) {
+  setInterval(atvTick, 3000);
+  setInterval(function () { if (ATV && S.screen !== 'player') atvRun(false); }, 6 * 3600 * 1000);
+  if (ATV && (!S.creds || atvExpiredLocal())) {
+    if (atvExpiredLocal()) { clearCreds(); S.creds = null; atvBlock(); atvRun(false); }
+    else { show('login'); atvRun(true); }
+  } else if (S.creds && serverStuck()) {
     toast('Ajustando o servidor da sua lista…', 6000);
     repairServer(function () { openHome(); });   // volta sozinho para um servidor da lista que funcione
   } else if (S.creds) {
     openHome();
+    if (ATV) setTimeout(function () { atvRun(false); }, 3000);   // confere vencimento e se a lista mudou
     // estava num servidor reserva: se o original voltou, retorna para ele (em segundo plano)
     if (S.creds.orig && !S.creds.m3u && origin(S.creds.orig) !== origin(S.creds.server)) {
       setTimeout(function () { repairServer(function (ok) { if (ok) toast('Servidor principal de volta', 3000); }, true); }, 6000);
