@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.0.1';
+  var APP_VER = '2.0.2';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -73,6 +73,8 @@
           got.v = m.v;
           if (lsSet('mp_ota', JSON.stringify(got))) {
             lsDel('mp_ota_try');
+            // ainda não entrou em nenhuma conta (primeira vez): usa a versão nova na hora
+            if (typeof S !== 'undefined' && !S.creds && S.screen === 'login') { setTimeout(function () { location.reload(); }, 300); return; }
             if (typeof toast === 'function') toast('Atualização ' + m.v + ' baixada · feche e abra o app para usar', 7000);
           }
           return;
@@ -2359,10 +2361,6 @@
     hint.id = 'lHint'; hint.className = 'lHint';
     hint.textContent = 'Recebeu um código de ativação? Digite só o código no primeiro campo e toque em Entrar.';
     $('lBtn').parentNode.insertBefore(hint, $('lBtn').nextSibling);
-  }
-  if (IS_PLAY && !S.creds && !ATV && $('lServer') && !$('lServer').value) {
-    $('lServer').value = 'https://iptv-org.github.io/iptv/languages/por.m3u';
-    if ($('lStatus')) { $('lStatus').className = 'status'; $('lStatus').textContent = 'Já deixamos uma lista grátis de canais abertos para você testar. Toque em Entrar. (Se tiver a sua lista, é só trocar o link.)'; }
   }
   if ($('appVer')) {
     var nv = '';

@@ -29,7 +29,7 @@ p{color:#D9D1F5;margin:6px 0}
 <div class="box">
   <img src="../icone.png" alt="">
   <h1>Mitre <b>IPTV</b></h1>
-  <p id="msg">Seu acesso está pronto. Toque no botão abaixo: o app instala e já abre na sua conta, sem digitar nada.</p>
+  <p id="msg">Seu acesso está pronto. Toque no botão laranja: o app instala e já abre na sua conta. Se o app já estiver instalado, o mesmo botão abre o app e entra na sua conta.</p>
   <div id="teste" class="step hide"><b>Primeira vez?</b> Antes de instalar, toque aqui e depois em <b>Tornar-se um testador</b> (Become a tester):<br><a class="btn sec" href="https://play.google.com/apps/testing/br.com.paulo.player" target="_blank">1. Ativar o teste na Play Store</a></div>
   <a id="go" class="btn" href="#">Instalar / Abrir o Mitre IPTV</a>
   <a id="apk" class="btn sec hide" href="https://github.com/mitreimoveisvictor-pixel/mitreiptv/releases/latest/download/MitreIPTV.apk">Sem Play Store? Baixar o app (TV Box)</a>
@@ -51,7 +51,8 @@ if (TESTE) document.getElementById('teste').classList.remove('hide');
 var go = document.getElementById('go');
 if (android) {
   // Com o app instalado, abre direto nele; sem o app, o Chrome leva para a Play Store com o código junto.
-  go.href = 'intent://ativar?c=' + c + '#Intent;scheme=mitreiptv;package=' + PKG + ';S.browser_fallback_url=' + encodeURIComponent(play) + ';end';
+  var market = 'market://details?id=' + PKG + (c ? '&referrer=' + encodeURIComponent('c=' + c) : '');
+  go.href = 'intent://ativar?c=' + c + '#Intent;scheme=mitreiptv;package=' + PKG + ';S.browser_fallback_url=' + encodeURIComponent(market) + ';end';
   document.getElementById('apk').classList.remove('hide');
   document.getElementById('apkInfo').classList.remove('hide');
 } else {
