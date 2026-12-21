@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.2.0';
+  var APP_VER = '2.2.1';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -2144,7 +2144,18 @@
   function isPhone() { return TOUCH && (window.innerWidth || 9999) <= 900; }
   var SH = { kind: null, rows: [], shown: 0, req: null, scroll: {} };
   var SH_PER_ROW = 14;
-  function shTitleOf(kind) { return { live: 'Canais ao vivo', movie: 'Filmes', series: 'Séries' }[kind]; }
+  function shTitleOf(kind) { return { live: 'Canais ao vivo', movie: 'Filmes', series: 'Séries', mine: 'Minha lista' }[kind]; }
+  // "Minha lista": tudo o que a pessoa guardou (não precisa de internet)
+  function shBuildMine() {
+    var rows = [];
+    if (S.fav.movie.length) rows.push({ id: FAV_ID, name: 'Filmes', items: S.fav.movie.slice(), kind: 'movie', mine: true });
+    if (S.fav.series.length) rows.push({ id: FAV_ID, name: 'Séries', items: S.fav.series.slice(), kind: 'series', mine: true });
+    if (S.fav.live.length) rows.push({ id: FAV_ID, name: '★ Canais favoritos', items: S.fav.live.slice(), kind: 'live', mine: true, small: true });
+    SH.rows = rows; SH.shown = 0;
+    $('shRows').innerHTML = '';
+    $('shMsg').innerHTML = rows.length ? '' : '<b>Sua lista está vazia.</b><br>Abra um filme ou uma série e toque em <b>+ Minha lista</b> para guardar e assistir depois.';
+    shMore();
+  }
   function openShelf(kind, keepScroll) {
     if (cur) cur.className = cur.className.replace(/\s?focus\b/g, '');
     cur = null;
@@ -2157,7 +2168,8 @@
     $('shTitle').textContent = shTitleOf(kind);
     var tabs = document.querySelectorAll('.shTab');
     for (var i = 0; i < tabs.length; i++) tabs[i].className = 'f shTab' + (tabs[i].getAttribute('data-sk') === 'mine' ? ' mine' : '') + (tabs[i].getAttribute('data-sk') === kind ? ' sel' : '');
-    if (same && keepScroll) return;
+    if (same && keepScroll && kind !== 'mine') return;
+    if (kind === 'mine') { if (SH.req) { try { SH.req.abort(); } catch (e) { } SH.req = null; } $('shRows').scrollTop = 0; shBuildMine(); return; }
     $('shRows').innerHTML = '';
     $('shRows').scrollTop = 0;
     SH.rows = []; SH.shown = 0;
@@ -2242,14 +2254,14 @@
     return d;
   }
   function shRowEl(r) {
-    var row = SH.rows[r], kind = SH.kind;
+    var row = SH.rows[r], kind = row.kind || SH.kind;
     var sec = document.createElement('div'); sec.className = 'shRow' + (row.small ? ' small' : '') + (row.top ? ' top' : ''); sec.setAttribute('data-r', r);
     var hd = document.createElement('div'); hd.className = 'f shHead'; hd.setAttribute('data-r', r);
     var t = document.createElement('span'); t.className = 't'; t.textContent = row.name;
     var n = document.createElement('span'); n.className = 'n'; n.textContent = row.items.length ? ' · ' + fmtN(row.items.length) : '';
     t.appendChild(n);
     var more = document.createElement('span'); more.className = 'more'; more.textContent = row.items.length ? (kind === 'live' ? 'Abrir ›' : 'Ver tudo ›') : '';
-    if (row.top || row.id === '__rec') more.textContent = '';
+    if (row.top || row.id === '__rec' || SH.kind === 'mine') more.textContent = '';
     hd.appendChild(t); hd.appendChild(more);
     sec.appendChild(hd);
     if (row.sub) { var sb = document.createElement('div'); sb.className = 'shSub'; sb.textContent = row.sub; sec.appendChild(sb); }
@@ -2289,7 +2301,7 @@
   })();
   function shRefreshMine() {                   // atualiza a fileira "Minha lista" sem recarregar tudo
     for (var r = 0; r < SH.rows.length; r++) if (SH.rows[r].mine) {
-      SH.rows[r].items = S.fav[SH.kind].slice();
+      SH.rows[r].items = S.fav[SH.rows[r].kind || SH.kind].slice();
       var old = document.querySelector('#shRows .shRow[data-r="' + r + '"]');
       if (old) old.parentNode.replaceChild(shRowEl(r), old);
     }
@@ -2336,10 +2348,11 @@
   function shOpenCard(r, c, el) {
     var row = SH.rows[r]; if (!row) return;
     var it = row.items[c]; if (!it) return;
+    var kind = row.kind || SH.kind;
     S.homeFocus = el;
-    if (SH.kind === 'live') { S.kind = 'live'; startPlay({ live: true, list: row.items.slice(), index: c }); return; }
-    if (it.cw) { S.kind = SH.kind; playVod(it.cw); return; }
-    shDetail(it, SH.kind);
+    if (kind === 'live') { S.kind = 'live'; startPlay({ live: true, list: row.items.slice(), index: c }); return; }
+    if (it.cw) { S.kind = kind; playVod(it.cw); return; }
+    shDetail(it, kind);
   }
   function shClick(t) {
     var el;
@@ -2351,18 +2364,13 @@
     if (t.id === 'shSearch') { SH.scroll[SH.kind] = $('shRows').scrollTop; document.body.className += ' gm'; openKind(SH.kind, ''); $('homeTitle').textContent = 'Buscar'; setTimeout(function () { try { $('search').focus(); } catch (e) { } }, 300); return true; }
     if ((el = closest(t, 'shTab'))) {
       var k = el.getAttribute('data-sk');
-      if (k === 'mine') {
-        var mk = S.kind === 'live' ? 'movie' : S.kind;
-        if (!S.fav[mk].length) { toast('Sua lista está vazia. Abra um filme ou série e toque em "+ Minha lista".', 4000); if (S.kind !== mk) openShelf(mk); return true; }
-        openShelf(mk); setTimeout(function () { for (var q = 0; q < SH.rows.length; q++) if (SH.rows[q].mine) { var x = document.querySelector('#shRows .shRow[data-r="' + q + '"]'); if (x) $('shRows').scrollTop = x.offsetTop - 10; } }, 1200);
-        return true;
-      }
+      if (k === 'mine') { openShelf('mine'); return true; }
       openShelf(k); return true;
     }
-    if ((el = closest(t, 'shHead'))) { var rr = +el.getAttribute('data-r'); if (SH.rows[rr] && SH.rows[rr].items.length && !SH.rows[rr].top && SH.rows[rr].id !== '__rec') shOpenGroup(rr); return true; }
+    if ((el = closest(t, 'shHead'))) { var rr = +el.getAttribute('data-r'); if (SH.rows[rr] && SH.rows[rr].items.length && !SH.rows[rr].top && SH.rows[rr].id !== '__rec' && SH.kind !== 'mine') shOpenGroup(rr); return true; }
     if ((el = closest(t, 'shCard'))) { shOpenCard(+el.getAttribute('data-r'), +el.getAttribute('data-c'), el); return true; }
     if (t.id === 'shDClose' || t.id === 'shDet') { shDetClose(); return true; }
-    if (t.id === 'shDList') { if (SHD) { var had = SH.rows.some(function (x) { return x.mine; }); toggleFav(SHD.kind, SHD.it); shDetMark(); if (had) shRefreshMine(); else SH.rows = []; } return true; }
+    if (t.id === 'shDList') { if (SHD) { var had = SH.rows.some(function (x) { return x.mine; }); toggleFav(SHD.kind, SHD.it); shDetMark(); if (SH.kind === 'mine') shBuildMine(); else if (had) shRefreshMine(); else SH.rows = []; } return true; }
     if (t.id === 'shDPlay') {
       if (!SHD) return true;
       var d = SHD; shDetClose(); S.kind = d.kind;

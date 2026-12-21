@@ -573,3 +573,6 @@ body.gm .card.row .star { position: absolute; top: 0.3rem; right: 0.4rem; margin
 #mVer { color: #9E92C9; font-size: 0.85rem; margin: 0.2rem 0 1rem; }
 .mBtn { padding: 0.95rem 1rem; border-radius: 0.9rem; background: #2A1563; font-size: 1.1rem; font-weight: 700; margin-top: 0.6rem; }
 .mBtn.out { color: #FFB4B4; }
+
+#shMsg b { color: #FFD27A; }
+#shelf .shRow .shHead .more:empty { display: none; }
