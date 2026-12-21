@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.3.1';
+  var APP_VER = '2.4.0';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -903,7 +903,8 @@
     var fullUrl = base() + '&action=' + action;
     function use(arr, fromFull) {
       if (S.kind !== kind || !S.cats[S.catIndex] || S.cats[S.catIndex].id !== myCat) return;
-      var out = [];
+      var out = [], catNames = {};
+      for (var cn = 0; cn < S.cats.length; cn++) catNames[S.cats[cn].id] = S.cats[cn].name;
       if (arr && arr.length) {
         for (var i = 0; i < arr.length; i++) {
           var o = arr[i];
@@ -914,7 +915,9 @@
             id: id,
             name: str(o, 'name') || 'Sem nome',
             icon: kind === 'series' ? str(o, 'cover') : str(o, 'stream_icon'),
-            ext: str(o, 'container_extension')
+            ext: str(o, 'container_extension'),
+            rating: parseFloat(str(o, 'rating')) || 0,
+            catName: catNames[str(o, 'category_id')] || ''
           });
         }
       }
@@ -1127,6 +1130,7 @@
           pb.appendChild(pf); d.appendChild(pb);
         }
       }
+      if (S.kind !== 'live') { var cn2 = S.cats[S.catIndex] ? S.cats[S.catIndex].name : ''; var tg2 = shTags({ name: it.name, catName: it.catName || cn2 }); var au2 = tg2.indexOf('Dublado') >= 0 ? 'DUB' : (tg2.indexOf('Legendado') >= 0 ? 'LEG' : ''); if (au2) { var bd2 = document.createElement('span'); bd2.className = 'aud ' + au2.toLowerCase(); bd2.textContent = au2; d.appendChild(bd2); } }
       if (isFav(S.kind, it.id)) markCard(d, true);
       frag.appendChild(d);
     }
@@ -1211,6 +1215,10 @@
       startPlay({ live: true, list: S.filtered.slice(), index: i });
     } else if (it.cw) {
       playVod(it.cw);
+    } else if (isPhone()) {
+      var cn = S.cats[S.catIndex] && S.cats[S.catIndex].id && S.cats[S.catIndex].id.charAt(0) !== '_' ? S.cats[S.catIndex].name : '';
+      if (!it.catName && cn) it.catName = cn;
+      shDetail(it, S.kind);
     } else if (S.kind === 'movie') {
       playVod(vodMovie(it));
     } else {
@@ -1617,9 +1625,9 @@
   // ---------- Voltar ----------
   function back() {
     var now = Date.now();
+    if (SHD) { shDetClose(); return; }
     if (S.screen === 'shelf') {
       if (!$('shMenu').className) { shMenu(false); return; }
-      if (SHD) { shDetClose(); return; }
       if (SH.kind !== 'live') { openShelf('live', true); return; }
     }
     if (S.screen === 'series' && S.seriesFrom === 'shelf') { abortReq(); S.seriesFrom = ''; openShelf(S.kind, true); if (S.homeFocus && S.homeFocus.offsetParent !== null) setFocus(S.homeFocus); return; }
@@ -2203,6 +2211,7 @@
       if (kind === 'live' && S.hidden.hasOwnProperty(it.id)) continue;
       var c = str(arr[i], 'category_id');
       if (!by[c]) { by[c] = { id: c, name: 'Outros', items: [] }; order.push(c); }
+      it.catName = by[c].name;
       by[c].items.push(it);
     }
     var rows = [], all = [];
@@ -2251,6 +2260,7 @@
     var nm = document.createElement('div'); nm.className = 'name'; nm.textContent = it.name;
     d.appendChild(nm);
     if (it.cw) { var pb = document.createElement('div'); pb.className = 'cwbar'; var pf = document.createElement('i'); pf.style.width = (it.pct || 2) + '%'; pb.appendChild(pf); d.appendChild(pb); }
+    if (kind !== 'live') { var tg = shTags(it); var au = tg.indexOf('Dublado') >= 0 ? 'DUB' : (tg.indexOf('Legendado') >= 0 ? 'LEG' : (tg.indexOf('Nacional') >= 0 ? 'NAC' : '')); if (au) { var bd = document.createElement('span'); bd.className = 'aud ' + au.toLowerCase(); bd.textContent = au; d.appendChild(bd); } }
     return d;
   }
   function shRowEl(r) {
@@ -2296,6 +2306,7 @@
     if (b.scrollTop + b.clientHeight > b.scrollHeight - 900) shMore();
   }
   (function () {
+    if ($('shDet')) document.body.appendChild($('shDet'));
     var b = $('shRows');
     if (b) { b.addEventListener('scroll', shFill); b.addEventListener('touchend', function () { setTimeout(shFill, 300); }); }
   })();
@@ -2322,6 +2333,16 @@
     var y = SH.scroll[S.kind];
     if (y) $('shRows').scrollTop = y;
   }
+  // Dublado / Legendado / Nacional / qualidade, pelo nome do título ou da categoria
+  function shTags(it) {
+    var n = ' ' + String(it.name || '') + ' ', c = ' ' + String(it.catName || '') + ' ', t = [];
+    var both = n + c;
+    if (/[\[\(\s\-|](dub|dublado|dublados|dual|dual audio|pt-?br)[\]\)\s\-|]/i.test(both) || /\bdublad/i.test(both)) t.push('Dublado');
+    if (/[\[\(\s\-|](leg|legendado|legendados|sub|subtitulado)[\]\)\s\-|]/i.test(both) || /\blegendad/i.test(both)) t.push('Legendado');
+    if (/\bnaciona(l|is)\b/i.test(c) && t.indexOf('Dublado') < 0) t.push('Nacional');
+    if (/\b(4k|uhd)\b/i.test(n)) t.push('4K'); else if (/\bfhd|1080p?\b/i.test(n)) t.push('Full HD'); else if (/\bhd\b|720p?/i.test(n)) t.push('HD');
+    return t;
+  }
   // tela de detalhe (filme ou série) com "+ Minha lista"
   var SHD = null;
   function shDetail(it, kind) {
@@ -2332,6 +2353,8 @@
     $('shDPlay').textContent = kind === 'series' ? '▶  Ver episódios' : (it.cw ? '▶  Continuar' : '▶  Assistir');
     shDetMark();
     $('shDMeta').textContent = it.rating ? '★ ' + (+it.rating).toFixed(1) : '';
+    var tg = shTags(it), tb = $('shDTags'); tb.innerHTML = '';
+    tg.forEach(function (x) { var sp = document.createElement('span'); sp.className = 'tag ' + x.toLowerCase().replace(/\s/g, ''); sp.textContent = x; tb.appendChild(sp); });
     $('shDPlot').textContent = 'Carregando sinopse...';
     $('shDPlot').className = 'wait';
     $('shDet').className = '';
@@ -2411,7 +2434,7 @@
       var d = SHD; shDetClose(); S.kind = d.kind;
       if (d.it.cw) playVod(d.it.cw);
       else if (d.kind === 'movie') playVod(vodMovie(d.it));
-      else { S.seriesFrom = 'shelf'; openSeries(d.it); }
+      else { S.seriesFrom = S.screen === 'shelf' ? 'shelf' : ''; openSeries(d.it); }
       return true;
     }
     if (t.id === 'homeBack' && /\bgm\b/.test(document.body.className)) { shBackFromGroup(); return true; }

@@ -588,3 +588,19 @@ body.gm .card.row .star { position: absolute; top: 0.3rem; right: 0.4rem; margin
 #shDPlot.wait { color: #9E92C9; }
 #shDCast { text-align: left; color: #A99CD6; font-size: 0.88rem; line-height: 1.45; margin: 0.7rem 0 0; white-space: pre-line; }
 #shDCast:empty { display: none; }
+
+/* 2.4 · Dublado / Legendado */
+#shDet { position: fixed; }
+#shDTags { display: flex; gap: 0.4rem; justify-content: center; flex-wrap: wrap; margin-bottom: 0.7rem; }
+#shDTags:empty { display: none; }
+#shDTags .tag { padding: 0.25rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; font-weight: 700; background: rgba(255,255,255,0.12); color: #fff; }
+#shDTags .tag.dublado { background: #2E7D5B; }
+#shDTags .tag.legendado { background: #3B3F99; }
+#shDTags .tag.nacional { background: #8C5A1D; }
+.shCard .aud { position: absolute; top: 0.35rem; left: 0.35rem; padding: 0.1rem 0.4rem; border-radius: 0.35rem; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; background: rgba(0,0,0,0.65); color: #fff; }
+.shCard .aud.dub { background: #2E7D5B; }
+.shCard .aud.leg { background: #3B3F99; }
+.shCard .aud.nac { background: #8C5A1D; }
+.shCard.ranked .aud { left: 2.6rem; }
+.card .aud { position: absolute; top: 0.5rem; left: 0.5rem; padding: 0.1rem 0.4rem; border-radius: 0.35rem; font-size: 0.68rem; font-weight: 800; color: #fff; z-index: 1; }
+.card .aud.dub { background: #2E7D5B; } .card .aud.leg { background: #3B3F99; }
