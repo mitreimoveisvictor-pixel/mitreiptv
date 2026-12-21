@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.0.3';
+  var APP_VER = '2.0.4';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -670,7 +670,8 @@
   function doLogin() {
     var sv = $('lServer').value.trim();
     // código de ativação digitado no primeiro campo (ex.: TV): busca a conta do cliente
-    if (/^[A-Za-z0-9]{6,12}$/.test(sv) && !/\./.test(sv) && !$('lUser').value.trim() && !$('lPass').value.trim()) {
+    if (/^[A-Za-z0-9]{6,12}$/.test(sv) && /[A-Za-z]/.test(sv) && /[0-9]/.test(sv)) {
+      $('lUser').value = ''; $('lPass').value = '';
       try { localStorage.removeItem('mp_atv_off'); } catch (e0) { }
       atvStart(sv.toUpperCase(), true); return;
     }
