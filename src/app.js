@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.0.0';
+  var APP_VER = '2.0.1';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -2121,8 +2121,9 @@
   // ---------- Ativação pelo link do cliente (cadastro no painel) ----------
   // O cliente recebe um link com um código. O app busca no servidor a lista, o usuário e a senha dele
   // e entra sozinho. No vencimento, mostra a tela de renovação (PIX) até o pagamento ser liberado no painel.
-  var ATV_URL = 'https://xvtzbihfwtoufmocfcjl.supabase.co/rest/v1/rpc/iptv_ativar';
-  var ATV_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2dHpiaWhmd3RvdWZtb2NmY2psIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3MjA3NjEsImV4cCI6MjEwOTI5Njc2MX0.e0SSlGeu9l4BRNcv96ndBH07Nm76tLENh5qluZLYHKI';
+  // Banco próprio do Mitre IPTV (Firebase), separado de qualquer outro sistema.
+  var FS_BASE = 'https://firestore.googleapis.com/v1/projects/mitre-iptv/databases/(default)/documents/';
+  var FS_KEY = 'AIzaSyC-WDfjnUQ4b-Nfc3t9q7320cRr1un_qMc';
   var ATV = null, ATV_BUSY = false, ATV_SEEN = '';
   function atvLoad() { try { var a = JSON.parse(lsGet('mp_atv') || 'null'); return a && a.code ? a : null; } catch (e) { return null; } }
   function atvSave() { try { if (ATV) localStorage.setItem('mp_atv', JSON.stringify(ATV)); else localStorage.removeItem('mp_atv'); } catch (e) { } }
@@ -2142,23 +2143,50 @@
   function atvToday() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function atvDateBR(s) { var p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
   function atvExpiredLocal() { return !!(ATV && ATV.vence && (ATV.vence < atvToday() || ATV.ativo === false)); }
-  function atvCall(code, ok, fail) {
+  function fsVal(v) {
+    if (!v) return null;
+    if ('stringValue' in v) return v.stringValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('integerValue' in v) return +v.integerValue;
+    if ('doubleValue' in v) return +v.doubleValue;
+    if ('timestampValue' in v) return v.timestampValue;
+    return null;
+  }
+  function fsReq(method, path, body, cb) {     // cb(status, objeto)
     var x = new XMLHttpRequest();
     try {
-      x.open('POST', ATV_URL, true);
+      x.open(method, FS_BASE + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'key=' + FS_KEY, true);
       x.timeout = 15000;
-      x.setRequestHeader('apikey', ATV_KEY);
-      x.setRequestHeader('Authorization', 'Bearer ' + ATV_KEY);
-      x.setRequestHeader('Content-Type', 'application/json');
-    } catch (e) { fail('sem conexão'); return; }
-    x.onload = function () {
-      var o = null;
-      try { o = JSON.parse(x.responseText); } catch (e) { }
-      if (x.status === 200 && o) ok(o); else fail('código ' + x.status);
-    };
-    x.onerror = function () { fail('sem internet'); };
-    x.ontimeout = function () { fail('sem resposta'); };
-    x.send(JSON.stringify({ p_codigo: code }));
+      if (body) x.setRequestHeader('Content-Type', 'application/json');
+    } catch (e) { cb(0, null); return; }
+    x.onload = function () { var o = null; try { o = JSON.parse(x.responseText); } catch (e) { } cb(x.status, o); };
+    x.onerror = function () { cb(0, null); };
+    x.ontimeout = function () { cb(0, null); };
+    x.send(body ? JSON.stringify(body) : null);
+  }
+  function fsDoc(o) { var r = {}, f = (o && o.fields) || {}; for (var k in f) r[k] = fsVal(f[k]); return r; }
+  // Busca o cliente pelo código: dados básicos, a lista (só se estiver em dia) e a cobrança.
+  function atvCall(code, ok, fail) {
+    fsReq('GET', 'clientes/' + encodeURIComponent(code), null, function (st, o) {
+      if (st === 404) { ok({ erro: 'codigo' }); return; }
+      if (st !== 200 || !o) { fail(st ? 'código ' + st : 'sem internet'); return; }
+      var c = fsDoc(o);
+      var em = c.ativo !== false && c.vence && c.vence >= atvToday();
+      var r = { ok: false, nome: c.nome, codigo: code, vence: c.vence, ativo: c.ativo !== false };
+      fsReq('PATCH', 'clientes/' + encodeURIComponent(code) + '?updateMask.fieldPaths=ultimo_acesso&updateMask.fieldPaths=acessos',
+        { fields: { ultimo_acesso: { timestampValue: new Date().toISOString() }, acessos: { integerValue: String((+c.acessos || 0) + 1) } } }, function () { });
+      fsReq('GET', 'config/geral', null, function (st2, o2) {
+        var g = st2 === 200 ? fsDoc(o2) : {};
+        r.pix_chave = g.pix_chave || ''; r.pix_nome = g.pix_nome || ''; r.pix_cidade = g.pix_cidade || '';
+        r.valor = +g.valor || 0; r.whatsapp = g.whatsapp || ''; r.pix_na_play = !!g.pix_na_play;
+        if (!em) { ok(r); return; }
+        fsReq('GET', 'acessos/' + encodeURIComponent(code), null, function (st3, o3) {
+          if (st3 === 200) { var a = fsDoc(o3); r.ok = true; r.servidor = a.servidor; r.usuario = a.usuario || ''; r.senha = a.senha || ''; ok(r); }
+          else if (st3 === 403) ok(r);          // o servidor considerou vencido/pausado
+          else fail(st3 ? 'código ' + st3 : 'sem internet');
+        });
+      });
+    });
   }
   function atvSame(c) {
     var o = S.creds;
