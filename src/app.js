@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.1.0';
+  var APP_VER = '2.1.1';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -2232,7 +2232,18 @@
     for (var r = SH.shown; r < end; r++) frag.appendChild(shRowEl(r));
     box.appendChild(frag);
     SH.shown = end;
+    setTimeout(shFill, 50);
   }
+  // carrega mais fileiras ao rolar (e se a tela ainda não estiver cheia)
+  function shFill() {
+    var b = $('shRows');
+    if (!b || S.screen !== 'shelf') return;
+    if (b.scrollTop + b.clientHeight > b.scrollHeight - 900) shMore();
+  }
+  (function () {
+    var b = $('shRows');
+    if (b) { b.addEventListener('scroll', shFill); b.addEventListener('touchend', function () { setTimeout(shFill, 300); }); }
+  })();
   function shRefreshMine() {                   // atualiza a fileira "Minha lista" sem recarregar tudo
     for (var r = 0; r < SH.rows.length; r++) if (SH.rows[r].mine) {
       SH.rows[r].items = S.fav[SH.kind].slice();
