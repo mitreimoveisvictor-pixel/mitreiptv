@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.0.2';
+  var APP_VER = '2.0.3';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -2364,7 +2364,7 @@
   }
   if ($('appVer')) {
     var nv = '';
-    if (NATIVE) { try { nv = NATIVE.nativeVersion ? ' · app ' + NATIVE.nativeVersion() : ' · app antigo'; } catch (e) { nv = ' · app antigo'; } }
+    if (NATIVE) { try { nv = NATIVE.nativeVersion ? ' · app ' + NATIVE.nativeVersion() : (IS_PLAY ? ' · Play Store' + (NATIVE.refCode ? '' : ' (atualize)') : ' · app antigo'); } catch (e) { nv = ''; } }
     $('appVer').textContent = 'versão ' + CUR_VER + nv;
   }
   lsSet('mp_ota_ok', CUR_VER);               // abriu sem erro: esta versão é confiável
