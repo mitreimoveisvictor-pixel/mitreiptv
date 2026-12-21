@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.3.0';
+  var APP_VER = '2.3.1';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -2349,7 +2349,7 @@
       var inf = (o && (o.info || o.movie_data)) || {};
       if (o && o.info && o.movie_data) inf = o.info;
       var plot = str(inf, 'plot') || str(inf, 'description') || str(inf, 'overview');
-      var yr = (str(inf, 'releasedate') || str(inf, 'releaseDate') || str(inf, 'release_date') || str(inf, 'year')).slice(0, 4);
+      var yr = String(str(inf, 'releasedate') || str(inf, 'releaseDate') || str(inf, 'release_date') || str(inf, 'year') || '').slice(0, 4);
       var dur = str(inf, 'duration') || (str(inf, 'episode_run_time') ? str(inf, 'episode_run_time') + ' min por episódio' : '');
       if (/^\d\d:\d\d:\d\d$/.test(dur)) { var p = dur.split(':'); dur = (+p[0] ? +p[0] + 'h ' : '') + (+p[1]) + 'min'; }
       var gen = str(inf, 'genre');
