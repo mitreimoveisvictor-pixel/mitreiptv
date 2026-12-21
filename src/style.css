@@ -545,3 +545,31 @@ body.gm .card.row .img { margin: 0 0 0.45rem; width: 3.4rem; height: 3.4rem; bor
 body.gm .card.row .txt { width: 100%; }
 body.gm .card.row .name { text-align: center; font-size: 0.85rem; font-weight: 600; white-space: normal; line-height: 1.2em; max-height: 2.4em; }
 body.gm .card.row .star { position: absolute; top: 0.3rem; right: 0.4rem; margin: 0; font-size: 1.1rem; }
+
+/* ===== 2.2 · Início direto em Canais, abas grandes, Top 10, menu ===== */
+#shTabs { gap: 0.55rem; align-items: center; }
+.shTab { padding: 0.75rem 1.35rem; font-size: 1.15rem; font-weight: 800; background: #2A1563; border: 0.12rem solid rgba(255,255,255,0.12); }
+.shTab.sel { border-color: #FF9A4A; box-shadow: 0 0.4rem 1rem rgba(255,110,30,0.35); }
+.shTab.mine { padding: 0.45rem 0.8rem; font-size: 0.9rem; font-weight: 600; background: transparent; border: 0; color: #FFD27A; }
+.shRow.small .shHead .t { font-size: 0.98rem; font-weight: 700; color: #D9D1F5; }
+.shRow.small .shCard.ch { width: 6.2rem; padding: 0.45rem 0.3rem 0.4rem; }
+.shRow.small .shCard.ch .img { width: 2.6rem; height: 2.6rem; }
+.shRow.small .shCard.po { width: 5.6rem; }
+.shRow.small .shCard.po .img { width: 5.6rem; height: 8.1rem; }
+.shSub { color: #B9AEE0; font-size: 0.88rem; margin: -0.3rem 1rem 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shCard.ranked { width: 9.6rem; display: flex; align-items: flex-end; }
+.shCard.ranked .rank { flex: none; width: 2.6rem; margin-right: -0.4rem; font-size: 4.6rem; font-weight: 900; line-height: 0.85; color: #160B33;
+  -webkit-text-stroke: 0.14rem #FFB066; text-shadow: 0 0.3rem 0.8rem rgba(0,0,0,0.5); z-index: 1; }
+.shCard.ranked .img, .shCard.ranked .name { position: relative; }
+.shCard.ranked > .img { width: 7rem; height: 10.2rem; flex: none; }
+.shCard.ranked > .name { display: none; }
+#shMenu { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 16; background: rgba(10,3,30,0.86); display: flex; align-items: flex-start; }
+#shMenu.hidden { display: none; }
+#shMBox { width: 100%; background: #1E0F47; border-radius: 0 0 1.4rem 1.4rem; padding: max(2.8rem, calc(env(safe-area-inset-top) + 1rem)) 1.2rem 1.4rem; position: relative; }
+#mX { position: absolute; top: max(2.4rem, calc(env(safe-area-inset-top) + 0.6rem)); right: 1rem; width: 2.8rem; height: 2.8rem; border-radius: 1.4rem;
+  background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+.mLogo { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.04em; }
+.mLogo b { color: #FFB066; }
+#mVer { color: #9E92C9; font-size: 0.85rem; margin: 0.2rem 0 1rem; }
+.mBtn { padding: 0.95rem 1rem; border-radius: 0.9rem; background: #2A1563; font-size: 1.1rem; font-weight: 700; margin-top: 0.6rem; }
+.mBtn.out { color: #FFB4B4; }
