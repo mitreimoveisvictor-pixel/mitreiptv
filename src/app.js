@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.2.1';
+  var APP_VER = '2.3.0';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -2331,8 +2331,43 @@
     $('shDName').textContent = it.name;
     $('shDPlay').textContent = kind === 'series' ? '▶  Ver episódios' : (it.cw ? '▶  Continuar' : '▶  Assistir');
     shDetMark();
+    $('shDMeta').textContent = it.rating ? '★ ' + (+it.rating).toFixed(1) : '';
+    $('shDPlot').textContent = 'Carregando sinopse...';
+    $('shDPlot').className = 'wait';
     $('shDet').className = '';
+    $('shDBox').scrollTop = 0;
     setFocus($('shDPlay'));
+    shInfo(it, kind);
+  }
+  // sinopse, ano, duração, gênero e elenco vindos da própria lista
+  function shInfo(it, kind) {
+    var id = it.cw ? (it.cw.seriesId || it.cw.id) : it.id;
+    var url = base() + (kind === 'series' ? '&action=get_series_info&series_id=' : '&action=get_vod_info&vod_id=') + enc(id);
+    var mine = SHD;
+    getCached(url, function (o) {
+      if (SHD !== mine) return;
+      var inf = (o && (o.info || o.movie_data)) || {};
+      if (o && o.info && o.movie_data) inf = o.info;
+      var plot = str(inf, 'plot') || str(inf, 'description') || str(inf, 'overview');
+      var yr = (str(inf, 'releasedate') || str(inf, 'releaseDate') || str(inf, 'release_date') || str(inf, 'year')).slice(0, 4);
+      var dur = str(inf, 'duration') || (str(inf, 'episode_run_time') ? str(inf, 'episode_run_time') + ' min por episódio' : '');
+      if (/^\d\d:\d\d:\d\d$/.test(dur)) { var p = dur.split(':'); dur = (+p[0] ? +p[0] + 'h ' : '') + (+p[1]) + 'min'; }
+      var gen = str(inf, 'genre');
+      var rt = parseFloat(str(inf, 'rating')) || it.rating || 0;
+      var nT = kind === 'series' && o && o.seasons && o.seasons.length ? o.seasons.length + (o.seasons.length > 1 ? ' temporadas' : ' temporada') : '';
+      var meta = [rt ? '★ ' + (+rt).toFixed(1) : '', yr, dur, nT, gen].filter(function (x) { return x; }).join('  ·  ');
+      $('shDMeta').textContent = meta;
+      var cast = str(inf, 'cast') || str(inf, 'actors'), dir = str(inf, 'director');
+      $('shDPlot').className = '';
+      $('shDPlot').textContent = plot || 'Sinopse não informada pela lista.';
+      $('shDCast').textContent = (dir ? 'Direção: ' + dir : '') + (dir && cast ? '\n' : '') + (cast ? 'Elenco: ' + cast : '');
+      var bg = str(inf, 'cover_big') || str(inf, 'movie_image') || '';
+      if (!it.icon && bg) $('shDPoster').style.backgroundImage = 'url("' + bg.replace(/"/g, '%22') + '")';
+    }, function () {
+      if (SHD !== mine) return;
+      $('shDPlot').className = '';
+      $('shDPlot').textContent = 'Não foi possível carregar a sinopse agora.';
+    });
   }
   function shDetMark() {
     if (!SHD) return;

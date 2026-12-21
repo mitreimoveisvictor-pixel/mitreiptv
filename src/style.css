@@ -576,3 +576,15 @@ body.gm .card.row .star { position: absolute; top: 0.3rem; right: 0.4rem; margin
 
 #shMsg b { color: #FFD27A; }
 #shelf .shRow .shHead .more:empty { display: none; }
+
+/* 2.3 · sinopse no detalhe */
+#shDBox { max-height: 92%; overflow-y: auto; -webkit-overflow-scrolling: touch; box-sizing: border-box; }
+#shDPoster { width: 9.5rem; height: 13.8rem; }
+#shDName { margin-bottom: 0.4rem; }
+#shDMeta { color: #FFD27A; font-size: 0.92rem; margin-bottom: 0.6rem; }
+#shDMeta:empty { display: none; }
+.shDSec { text-align: left; font-size: 1.05rem; margin: 1.2rem 0 0.4rem; color: #fff; }
+#shDPlot { text-align: left; color: #E6E0FF; font-size: 1rem; line-height: 1.5; margin: 0; }
+#shDPlot.wait { color: #9E92C9; }
+#shDCast { text-align: left; color: #A99CD6; font-size: 0.88rem; line-height: 1.45; margin: 0.7rem 0 0; white-space: pre-line; }
+#shDCast:empty { display: none; }
