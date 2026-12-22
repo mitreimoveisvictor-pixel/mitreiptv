@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.5.0';
+  var APP_VER = '2.6.0';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -575,6 +575,8 @@
 
   // ---------- Telas e foco ----------
   function show(name) {
+    var rb = document.getElementById('renewBar');
+    if (rb) rb.style.display = (name === 'player' || name === 'block' || name === 'login') ? 'none' : '';
     ['login', 'start', 'home', 'series', 'player', 'block', 'shelf'].forEach(function (n) {
       if ($(n)) $(n).className = 'screen' + (n === name ? '' : ' hidden');
     });
@@ -2604,6 +2606,7 @@
       ATV.nome = o.nome; ATV.vence = o.vence; ATV.ativo = o.ativo !== false;
       ATV.pix = { chave: o.pix_chave || '', nome: o.pix_nome || '', cidade: o.pix_cidade || '', valor: +o.valor || 0, whats: o.whatsapp || '', play: !!o.pix_na_play };
       atvSave();
+      setTimeout(atvWarn, 2500);
       if (!o.ok) {                             // venceu ou foi pausado: tira o acesso deste aparelho
         clearCreds(); S.creds = null;
         try { localStorage.removeItem('mp_last'); } catch (e) { }
@@ -2670,7 +2673,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
 
   // ---------- Tela de renovação ----------
-  function atvBlock() {
+  function atvBlock(soft) {
     var b = $('block');
     if (!b) {
       b = document.createElement('div');
@@ -2687,8 +2690,8 @@
     var h = '<div class="blkBox">' +
       '<div class="blkLogo">Mitre <b>IPTV</b></div>' +
       '<h2>' + (ATV && ATV.nome ? 'Olá, ' + esc(String(ATV.nome).split(' ')[0]) + '!' : 'Olá!') + '</h2>' +
-      '<p class="blkMsg">' + (pausado ? 'Seu acesso está <b>pausado</b>.' :
-        'Seu acesso venceu em <b>' + esc(atvDateBR(ATV && ATV.vence)) + '</b>.') + '<br>Renove para voltar a assistir canais, filmes e séries.</p>';
+      '<p class="blkMsg">' + (soft ? 'Seu acesso <b>' + esc(atvLeftTxt()) + '</b> (' + esc(atvDateBR(ATV && ATV.vence)) + ').<br>Renove agora para não ficar sem canais, filmes e séries.' :
+        (pausado ? 'Seu acesso está <b>pausado</b>.' : 'Seu acesso venceu em <b>' + esc(atvDateBR(ATV && ATV.vence)) + '</b>.') + '<br>Renove para voltar a assistir canais, filmes e séries.') + '</p>';
     if (showPix) {
       h += '<div class="blkPix"><div class="blkQr">' + qrSvg(pc) + '</div><div class="blkInfo">' +
         (p.valor > 0 ? '<div class="blkVal">R$ ' + p.valor.toFixed(2).replace('.', ',') + '</div>' : '') +
@@ -2699,14 +2702,43 @@
       h += '<p>Fale com quem te enviou o acesso para renovar.</p>';
     }
     if (wa) h += '<div id="atvWa" class="f btn ghost" data-wa="' + wa + '">' + (showPix ? 'Já paguei: enviar comprovante no WhatsApp' : 'Falar no WhatsApp') + '</div>';
-    h += '<div id="atvCheck" class="f btn">Já renovei: liberar meu acesso</div>' +
+    if (soft) h += '<div id="atvLater" class="f btn">Continuar assistindo</div>';
+    else h += '<div id="atvCheck" class="f btn">Já renovei: liberar meu acesso</div>';
+    h += '' +
       '<p class="blkSmall">Código do cliente: ' + esc(ATV ? ATV.code : '') + '</p></div>';
     b.innerHTML = h;
+    if (soft) { ATV_PREV = S.screen; }
     show('block');
-    setFocus($('atvCheck'));
+    setFocus($('atvLater') || $('atvCheck'));
+  }
+  // ---------- Aviso de vencimento: 3 dias, 2 dias, amanhã, hoje ----------
+  var ATV_PREV = null;
+  function atvDaysLeft() {
+    if (!ATV || !ATV.vence || ATV.ativo === false) return null;
+    var p = ATV.vence.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), t = new Date();
+    t = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    return Math.round((d - t) / 864e5);
+  }
+  function atvLeftTxt() {
+    var n = atvDaysLeft();
+    return n === 0 ? 'vence hoje' : n === 1 ? 'vence amanhã' : 'vence em ' + n + ' dias';
+  }
+  function atvWarn() {
+    var n = atvDaysLeft(), bar = $('renewBar');
+    if (n === null || n < 0 || n > 3) { if (bar) bar.className = 'hidden'; return; }
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'renewBar'; bar.className = 'f';
+      document.body.appendChild(bar);
+    }
+    bar.innerHTML = '&#9888; Seu acesso <b>' + esc(atvLeftTxt()) + '</b> · <u>Renovar agora</u>';
+    bar.className = 'f' + (n <= 1 ? ' urgent' : '');
+    var key = 'mp_warn_' + ATV.vence + '_' + n;
+    if (!lsGet(key) && S.screen !== 'player' && S.screen !== 'block') { lsSet(key, '1'); setTimeout(function () { if (S.screen !== 'player') atvBlock(true); }, 1500); }
   }
   function atvClick(t) {
     if (t.id === 'atvCheck') { toast('Verificando…', 2000); atvRun(true); return true; }
+    if (t.id === 'atvLater') { var pv = ATV_PREV || 'start'; ATV_PREV = null; if (pv === 'shelf') openShelf(S.kind || 'live', true); else if (pv === 'home' || pv === 'series') show(pv); else openHome(); return true; }
+    if (t.id === 'renewBar') { atvBlock(true); return true; }
     if (t.id === 'atvCopy') {
       var p = (ATV && ATV.pix) || {}, pc = pixCode(p, ATV.code), ok = false;
       try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(pc); ok = true; } } catch (e) { }
@@ -2766,6 +2798,8 @@
   setTimeout(lgKeepAlive, 5000);
   setTimeout(apkCheck, 4000);
   setInterval(atvTick, 3000);
+  setTimeout(atvWarn, 4000);
+  setInterval(atvWarn, 3600 * 1000);
   setInterval(function () { if (ATV && S.screen !== 'player') atvRun(false); }, 6 * 3600 * 1000);
   if (ATV && (!S.creds || atvExpiredLocal())) {
     if (atvExpiredLocal()) { clearCreds(); S.creds = null; atvBlock(); atvRun(false); }
