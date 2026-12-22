@@ -604,3 +604,15 @@ body.gm .card.row .star { position: absolute; top: 0.3rem; right: 0.4rem; margin
 .shCard.ranked .aud { left: 2.6rem; }
 .card .aud { position: absolute; top: 0.5rem; left: 0.5rem; padding: 0.1rem 0.4rem; border-radius: 0.35rem; font-size: 0.68rem; font-weight: 800; color: #fff; z-index: 1; }
 .card .aud.dub { background: #2E7D5B; } .card .aud.leg { background: #3B3F99; }
+
+/* 2.5 · senha dos adultos */
+#pinBox { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 30; background: rgba(10,3,30,0.9); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+#pinBox.hidden { display: none; }
+#pinCard { width: 100%; max-width: 24rem; background: #1E0F47; border-radius: 1.2rem; padding: 1.6rem 1.4rem; text-align: center; position: relative; box-sizing: border-box; }
+#pinX { position: absolute; top: 0.7rem; right: 0.7rem; width: 2.6rem; height: 2.6rem; border-radius: 1.3rem; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; }
+.pinIco { font-size: 2.2rem; }
+#pinTitle { margin: 0.4rem 0 1rem; font-size: 1.35rem; }
+#pinIn { width: 10rem; font-size: 2rem; letter-spacing: 0.6em; text-align: center; padding: 0.6rem 0 0.6rem 0.6em; border-radius: 0.8rem; border: 0.15rem solid rgba(255,255,255,0.25); background: #120828; color: #fff; outline: none; }
+#pinIn.focus, #pinIn:focus { border-color: #FF8A1F; }
+#pinMsg { color: #B9AEE0; font-size: 0.92rem; min-height: 1.3em; }
+.shLock { padding: 0.9rem 1rem; border-radius: 0.8rem; background: #24124F; color: #D9D1F5; font-size: 0.95rem; border: 1px dashed rgba(255,255,255,0.25); }
