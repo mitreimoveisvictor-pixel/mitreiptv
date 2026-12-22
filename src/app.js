@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.7.1';
+  var APP_VER = '2.7.2';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -2823,6 +2823,10 @@
     if (open) { $('pasteTa').value = ''; $('pasteErr').textContent = ''; setTimeout(function () { try { $('pasteTa').focus(); } catch (e) { } }, 60); }
   }
   function pasteUse(text) {
+    var code = String(text || '').replace(/[^A-Za-z0-9]/g, '');
+    if (/^[A-Za-z0-9]{6,12}$/.test(code) && /[A-Za-z]/.test(code) && /[0-9]/.test(code) && String(text).trim().length <= 16) {
+      pasteBox(false); $('lServer').value = code.toUpperCase(); $('lUser').value = ''; $('lPass').value = ''; doLogin(); return true;   // código de ativação
+    }
     var c = credsFromText(text);
     if (!c) { if ($('pasteErr')) $('pasteErr').textContent = 'Não encontrei usuário e senha nesse texto. Confira se copiou a mensagem inteira.'; return false; }
     pasteBox(false);
@@ -2832,7 +2836,7 @@
   function pasteStart() {
     try {
       if (navigator.clipboard && navigator.clipboard.readText) {
-        navigator.clipboard.readText().then(function (t) { if (!(t && credsFromText(t) && pasteUse(t))) pasteBox(true); }, function () { pasteBox(true); });
+        navigator.clipboard.readText().then(function (t) { if (!(t && pasteUse(t))) pasteBox(true); }, function () { pasteBox(true); });
         return;
       }
     } catch (e) { }

@@ -214,7 +214,7 @@ function mensagem(c) {
   let t = `Olá, ${nome}! 📺 Seu acesso ao *Mitre IPTV* está pronto.\n\n`;
   if ($('tTeste').checked) t += `1️⃣ Primeiro, abra este link no celular (com o Gmail da Play Store) e toque em "Tornar-se um testador":\n${OPTIN}\n\n2️⃣ Depois toque no seu link de acesso:\n`;
   else t += `Toque no seu link de acesso:\n`;
-  t += `${LINK}${c.codigo}\n\nNa página, toque em *Instalar / Abrir o Mitre IPTV*. Quando o app abrir, já entra sozinho na sua conta, com canais, filmes e séries. Não precisa digitar nada.\n(Se não entrar sozinho, digite o código *${c.codigo}* no primeiro campo e toque em Entrar.)\n\n✅ Acesso liberado até ${br(c.vence)}.\n📺 Na TV, digite o código *${c.codigo}* no primeiro campo e toque em Entrar.`;
+  t += `${LINK}${c.codigo}\n\nNa página, toque em *Instalar / Abrir o Mitre IPTV*. Quando o app abrir, já entra sozinho na sua conta, com canais, filmes e séries. Não precisa digitar nada.\n\n✅ Acesso liberado até ${br(c.vence)}.\n\nSe não entrar sozinho, use o seu código (na página do link tem o botão *Copiar código*):\n\n\`\`\`${c.codigo}\`\`\`\n\n📱 No celular: copie o código, abra o app e toque em *Colar dados da lista*.\n📺 Na TV: digite o código no primeiro campo e toque em Entrar.`;
   return t;
 }
 function abrirMsg(c) {

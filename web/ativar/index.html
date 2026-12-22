@@ -18,7 +18,12 @@ h1{font-size:26px;margin:16px 0 4px}h1 b{color:#FFB066}
 p{color:#D9D1F5;margin:6px 0}
 .btn{display:block;width:100%;padding:16px;border-radius:14px;background:linear-gradient(135deg,#FF8A1F,#FF5F1F);color:#fff;font-weight:700;font-size:18px;text-decoration:none;margin-top:18px;box-shadow:0 6px 20px rgba(255,110,31,.35)}
 .btn.sec{background:rgba(255,255,255,.1);box-shadow:none;font-size:15px;padding:13px;font-weight:600}
-.code{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:10px;background:rgba(0,0,0,.3);font-family:ui-monospace,monospace;letter-spacing:.12em;font-size:20px}
+.codebox{margin-top:22px;padding:14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.codebox .lbl{font-size:13px;color:#A79BD4;margin:0 0 8px}
+.code{display:block;width:100%;padding:12px;border-radius:12px;background:rgba(0,0,0,.35);border:0;color:#fff;font-family:ui-monospace,monospace;letter-spacing:.18em;font-size:26px;font-weight:700;cursor:pointer}
+.copy{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.copy.ok{background:rgba(29,158,117,.25);border-color:#5DCAA5}
+.copy svg{width:18px;height:18px;fill:currentColor}
 .small{font-size:13px;color:#A79BD4;margin-top:18px}
 .step{text-align:left;background:rgba(255,255,255,.06);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px}
 .step b{color:#FFB066}
@@ -34,8 +39,12 @@ p{color:#D9D1F5;margin:6px 0}
   <a id="go" class="btn" href="#">Instalar / Abrir o Mitre IPTV</a>
   <a id="apk" class="btn sec hide" href="https://github.com/mitreimoveisvictor-pixel/mitreiptv/releases/latest/download/MitreIPTV.apk">Sem Play Store? Baixar o app (TV Box)</a>
   <p class="small hide" id="apkInfo">Depois de instalar o app baixado, volte nesta página e toque no botão laranja.</p>
-  <div class="code" id="code"></div>
-  <p class="small" id="tv">Na TV: abra o Mitre IPTV, digite esse código no primeiro campo e toque em Entrar.</p>
+  <div class="codebox">
+    <p class="lbl">Não entrou sozinho? Use o seu código:</p>
+    <button class="code" id="code" type="button" aria-label="Copiar código"></button>
+    <button class="copy" id="copy" type="button"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span id="copyT">Copiar código</span></button>
+    <p class="small" style="margin-top:10px">No app, toque em <b>Colar dados da lista</b>. Na TV, digite o código no primeiro campo e toque em Entrar.</p>
+  </div>
 </div>
 <script>
 // Enquanto o app estiver em teste fechado na Play Store, mostra o passo de "testador".
@@ -47,6 +56,15 @@ var play = 'https://play.google.com/store/apps/details?id=' + PKG + (c ? '&refer
 var android = /Android/i.test(navigator.userAgent);
 document.getElementById('code').textContent = c || '—';
 if (!c) { document.getElementById('msg').textContent = 'Link incompleto. Peça o seu link de acesso novamente.'; document.getElementById('go').classList.add('hide'); }
+function copiar() {
+  if (!c) return;
+  function ok() { var b = document.getElementById('copy'); b.classList.add('ok'); document.getElementById('copyT').textContent = 'Código copiado!'; setTimeout(function () { b.classList.remove('ok'); document.getElementById('copyT').textContent = 'Copiar código'; }, 2500); }
+  function velho() { var t = document.createElement('textarea'); t.value = c; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) { } document.body.removeChild(t); }
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(c).then(ok, velho); return; } } catch (e) { }
+  velho();
+}
+document.getElementById('code').onclick = copiar;
+document.getElementById('copy').onclick = copiar;
 if (TESTE) document.getElementById('teste').classList.remove('hide');
 var go = document.getElementById('go');
 if (android) {
