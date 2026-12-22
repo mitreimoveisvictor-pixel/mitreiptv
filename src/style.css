@@ -628,3 +628,29 @@ body.gm .card.row .star { position: absolute; top: 0.3rem; right: 0.4rem; margin
 body.gm #main { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 body.gm #main #listCol { flex: 1; min-height: 0; height: auto; display: flex; flex-direction: column; overflow: hidden; }
 body.gm #main #grid { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+/* 2.7 · Colar dados (celular) e Conectar pelo celular (TV) */
+#login .lPaste { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin: 0.2rem 0 1.2rem; }
+#login .lPaste svg { width: 1.3rem; height: 1.3rem; fill: currentColor; }
+#login.pairOn .lPaste { display: none; }
+.pasteBox { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 30; background: rgba(10,3,35,0.86);
+  display: flex; align-items: center; justify-content: center; padding: 1.2rem; box-sizing: border-box; }
+.pasteBox.hidden { display: none; }
+.pasteCard { width: 100%; max-width: 34rem; background: #2A1270; border: 1px solid rgba(255,255,255,0.14); border-radius: 1.2rem; padding: 1.4rem; box-sizing: border-box; }
+.pasteT { font-size: 1.35rem; font-weight: 700; color: #fff; }
+.pasteS { font-size: 0.95rem; color: #C9BFF0; line-height: 1.45; margin: 0.4rem 0 0.9rem; }
+#pasteTa { width: 100%; box-sizing: border-box; border-radius: 0.8rem; border: 1px solid #5B45B0; background: #1C0752; color: #fff;
+  font-size: 1rem; padding: 0.8rem; font-family: inherit; resize: none; }
+.pasteCard .btn { margin-top: 0.7rem; }
+#login.pairOn { gap: 3rem; }
+.pairCard { width: 24rem; flex: 0 0 auto; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 1.4rem; padding: 1.6rem; text-align: center; position: relative; z-index: 2; }
+.pairT { font-size: 1.5rem; font-weight: 700; color: #fff; }
+.pairS { font-size: 0.95rem; color: #C9BFF0; line-height: 1.45; margin: 0.5rem 0 0.9rem; }
+.pairS b { color: #fff; font-weight: 600; word-break: break-all; }
+.pairQr { width: 13rem; height: 13rem; margin: 0 auto 0.6rem; background: #fff; border-radius: 0.8rem; padding: 0.5rem; box-sizing: border-box; }
+.pairQr svg { width: 100%; height: 100%; display: block; }
+.pairNum { font-size: 2.3rem; font-weight: 800; letter-spacing: 0.25rem; color: #FFB27A; font-family: monospace; }
+.pairSt { font-size: 0.9rem; color: #8FE3C0; margin-top: 0.4rem; }
+#login .btn.lPaste { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22); box-shadow: none; color: #fff; font-weight: 600; text-shadow: none; }
+#login .btn.lPaste.focus { border-color: #FF8A1F; box-shadow: 0 0 0 0.25rem rgba(255,138,31,0.3); }

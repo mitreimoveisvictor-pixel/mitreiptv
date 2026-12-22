@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1C0752">
+<title>Conectar TV · Mitre IPTV</title>
+<link rel="icon" href="../favicon.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#14053F;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background-image:radial-gradient(ellipse at 15% 0%,rgba(140,60,255,.45),rgba(140,60,255,0) 60%),radial-gradient(ellipse at 95% 100%,rgba(255,61,90,.22),rgba(255,61,90,0) 55%);background-attachment:fixed}
+.wrap{max-width:440px;margin:0 auto;padding:28px 18px 40px}
+.brand{display:block;width:210px;max-width:70%;margin:0 auto 6px}
+.tag{text-align:center;color:#FFD27A;font-size:12px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;margin:0 0 22px}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:20px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:#C9BFF0;font-size:14px;line-height:1.5;margin:0 0 16px}
+label{display:block;font-size:13px;color:#C9BFF0;margin:12px 0 6px}
+input,textarea{width:100%;font:inherit;font-size:16px;color:#fff;background:#1C0752;border:1px solid #5B45B0;border-radius:12px;padding:12px 14px;outline:none}
+input:focus,textarea:focus{border-color:#FF8A1F;box-shadow:0 0 0 3px rgba(255,138,31,.25)}
+textarea{resize:none;min-height:96px}
+.code{font-family:ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;font-size:20px;text-align:center}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-size:16px;font-weight:700;color:#fff;cursor:pointer;margin-top:18px;background:linear-gradient(90deg,#FF8A1F,#FF3D5A)}
+.btn.ghost{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);font-weight:600;margin-top:4px}
+.btn:disabled{opacity:.6}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.or{display:flex;align-items:center;gap:10px;color:#8A7BC0;font-size:12px;margin:16px 0 4px}
+.or:before,.or:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.14)}
+.msg{font-size:14px;margin:12px 0 0;min-height:1em}
+.err{color:#FF9A9A}.ok{color:#8FE3C0}
+.done{text-align:center;padding:16px 0}
+.done .ic{width:64px;height:64px;border-radius:50%;background:rgba(29,158,117,.2);display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.done .ic svg{width:34px;height:34px;fill:#5DCAA5}
+.hide{display:none}
+.foot{text-align:center;color:#8A7BC0;font-size:12px;margin-top:18px;line-height:1.5}
+.eye{position:relative}.eye button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#C9BFF0;font:inherit;font-size:13px;padding:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="brand" src="../marca.png" alt="Mitre IPTV">
+  <p class="tag">Conectar TV</p>
+
+  <div class="card" id="form">
+    <h1>Conectar sua TV</h1>
+    <p class="sub">Coloque os dados da sua lista aqui no celular. Assim que você enviar, a TV entra sozinha.</p>
+
+    <label for="code">Código que aparece na TV</label>
+    <input id="code" class="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-1234">
+
+    <button class="btn ghost" id="paste" type="button"><svg viewBox="0 0 24 24"><path d="M16 3h-1.2a3 3 0 0 0-5.6 0H8a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-4-.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM15 18H9v-2h6v2zm0-4H9v-2h6v2zm0-4H9V8h6v2z"/></svg>Colar dados da lista</button>
+    <textarea id="pasteTa" class="hide" placeholder="Toque e segure aqui e escolha Colar. Pode colar a mensagem inteira que você recebeu."></textarea>
+
+    <div class="or">ou preencha</div>
+
+    <label for="srv">Servidor ou link da lista <span style="opacity:.7">(opcional)</span></label>
+    <input id="srv" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Deixe vazio para o servidor padrão">
+    <label for="usr">Usuário</label>
+    <input id="usr" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="pwd">Senha</label>
+    <div class="eye"><input id="pwd" type="password" autocomplete="off"><button type="button" id="eye">Mostrar</button></div>
+
+    <button class="btn" id="send" type="button">Enviar para a TV</button>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </div>
+
+  <div class="card hide" id="done">
+    <div class="done">
+      <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></div>
+      <h1>Pronto!</h1>
+      <p class="sub">Os dados foram enviados. Sua TV vai entrar sozinha em alguns segundos. Pode fechar esta página.</p>
+    </div>
+  </div>
+
+  <p class="foot">Os dados vão direto para a sua TV e são apagados assim que ela recebe.</p>
+</div>
+<script>
+(function () {
+  var BASE = 'https://firestore.googleapis.com/v1/projects/mitre-iptv/databases/(default)/documents/parear/';
+  var KEY = 'AIzaSyC-WDfjnUQ4b-Nfc3t9q7320cRr1un_qMc';
+  function $(id) { return document.getElementById(id); }
+  function msg(t, cls) { $('msg').textContent = t; $('msg').className = 'msg ' + (cls || ''); }
+  function clean(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); }
+  function showCode(c) { c = clean(c); return c.length > 4 ? c.slice(0, 4) + '-' + c.slice(4) : c; }
+
+  function credsFromText(t) {
+    t = String(t || '').replace(/\r/g, '').replace(/[*_~`]/g, ' ')
+      .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ' ').replace(/[\u2600-\u27BF\uFE0F\u200D]/g, ' ');
+    var link = t.match(/https?:\/\/[^\s<>"']+/ig) || [];
+    for (var i = 0; i < link.length; i++) if (/[?&]username=/i.test(link[i]) && /[?&]password=/i.test(link[i])) return { server: link[i], user: '', pass: '' };
+    function grab(rx) { var m = t.match(rx); return m ? m[1].replace(/[.,;]+$/, '') : ''; }
+    var u = grab(/(?:usu[aá]rio|username|user|login)\s*:\s*([^\s]+)/i);
+    var p = grab(/(?:senha|password|pass)\s*:\s*([^\s]+)/i);
+    var sv = grab(/(?:servidor|server|dns|url|host|portal)\s*:\s*([^\s]+)/i);
+    if (!sv) for (var j = 0; j < link.length; j++) if (!/checkout|painel|wa\.me|whatsapp|renov|assin|play\.google/i.test(link[j])) { sv = link[j]; break; }
+    if (!u && !p) {
+      for (var k = 0; k < link.length; k++) if (/\.m3u8?(\?|$)|get\.php|\/playlist/i.test(link[k])) return { server: link[k], user: '', pass: '' };
+      return null;
+    }
+    return { server: sv, user: u, pass: p };
+  }
+  function fill(c) {
+    $('srv').value = c.server || ''; $('usr').value = c.user || ''; $('pwd').value = c.pass || '';
+    msg('Dados colados. Confira e toque em Enviar para a TV.', 'ok');
+  }
+  function tryText(t) { var c = credsFromText(t); if (c) { fill(c); $('pasteTa').className = 'hide'; return true; } return false; }
+
+  var q = (location.search.match(/[?&]c=([^&#]+)/) || [])[1];
+  if (q) $('code').value = showCode(decodeURIComponent(q));
+  $('code').addEventListener('input', function () { var v = showCode(this.value); if (v !== this.value) this.value = v; });
+
+  $('paste').onclick = function () {
+    function manual() { $('pasteTa').className = ''; $('pasteTa').focus(); msg('Cole a mensagem no campo acima.', ''); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(function (t) { if (!tryText(t)) manual(); }, manual);
+        return;
+      }
+    } catch (e) { }
+    manual();
+  };
+  $('pasteTa').addEventListener('input', function () { if (!tryText(this.value) && this.value.length > 10) msg('Não encontrei usuário e senha nesse texto. Confira se copiou a mensagem inteira.', 'err'); });
+  ['srv', 'usr', 'pwd'].forEach(function (id) {
+    $(id).addEventListener('paste', function (e) {
+      var t = ''; try { t = (e.clipboardData || window.clipboardData).getData('text'); } catch (x) { }
+      if (t && /[\n:]/.test(t) && credsFromText(t)) { e.preventDefault(); tryText(t); }
+    });
+  });
+  $('eye').onclick = function () { var p = $('pwd'), s = p.type === 'text'; p.type = s ? 'password' : 'text'; this.textContent = s ? 'Mostrar' : 'Ocultar'; };
+
+  function req(method, path, body, cb) {
+    var x = new XMLHttpRequest();
+    x.open(method, BASE + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'key=' + KEY, true);
+    x.timeout = 15000;
+    if (body) x.setRequestHeader('Content-Type', 'application/json');
+    x.onload = function () { var o = null; try { o = JSON.parse(x.responseText); } catch (e) { } cb(x.status, o); };
+    x.onerror = x.ontimeout = function () { cb(0, null); };
+    x.send(body ? JSON.stringify(body) : null);
+  }
+
+  $('send').onclick = function () {
+    var code = clean($('code').value), srv = $('srv').value.trim(), usr = $('usr').value.trim(), pwd = $('pwd').value.trim();
+    if (code.length !== 8) { msg('Digite o código de 8 letras e números que aparece na TV.', 'err'); $('code').focus(); return; }
+    if (!(usr && pwd) && !/^https?:\/\//i.test(srv)) { msg('Preencha usuário e senha, ou cole o link da lista.', 'err'); return; }
+    var b = this; b.disabled = true; msg('Enviando…', '');
+    req('GET', code, null, function (s, o) {
+      var f = o && o.fields;
+      if (s === 404 || (s === 200 && !(f && f.st && f.st.stringValue === 'aguardando'))) { b.disabled = false; msg('Esse código não vale mais. Confira o código que está na TV agora.', 'err'); return; }
+      if (s !== 200) { b.disabled = false; msg('Sem conexão. Confira a internet do celular e tente de novo.', 'err'); return; }
+      var body = { fields: {
+        st: { stringValue: 'enviado' }, exp: f.exp,
+        servidor: { stringValue: srv }, usuario: { stringValue: usr }, senha: { stringValue: pwd },
+        enviado: { timestampValue: new Date().toISOString() } } };
+      var mask = ['st', 'servidor', 'usuario', 'senha', 'enviado'].map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&');
+      req('PATCH', code + '?currentDocument.exists=true&' + mask, body, function (s2) {
+        b.disabled = false;
+        if (s2 === 200) { $('form').className = 'card hide'; $('done').className = 'card'; return; }
+        msg(s2 === 403 ? 'Esse código expirou. Use o código novo que aparece na TV.' : 'Não consegui enviar. Tente de novo.', 'err');
+      });
+    });
+  };
+})();
+</script>
+</body>
+</html>

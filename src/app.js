@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.6.1';
+  var APP_VER = '2.7.0';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -1668,6 +1668,7 @@
     if (atvClick(t)) return;
     if (pinClick(t)) return;
     if (shClick(t)) return;
+    if (pasteClick(t)) return;
     if (t.id === 'lBtn') { doLogin(); return; }
     if (t.id === 'lEye') {
       var pw = $('lPass');
@@ -2781,6 +2782,145 @@
   if (ATV_NEW && ATV_NEW === lsGet('mp_atv_off')) ATV_NEW = '';
   ATV_SEEN = ATV_NEW;
   if (ATV_NEW && (!ATV || ATV.code !== ATV_NEW)) { ATV = { code: ATV_NEW }; atvSave(); S.creds = null; clearCreds(); }
+  // ---------- Colar dados (celular) e Conectar pelo celular (TV) ----------
+  // Lê a mensagem do fornecedor (WhatsApp), um link M3U/get.php ou "Usuário: / Senha:" e devolve os dados.
+  function credsFromText(t) {
+    t = String(t || '').replace(/\r/g, '').replace(/[*_~`]/g, ' ')
+      .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ' ').replace(/[\u2600-\u27BF\uFE0F\u200D]/g, ' ');
+    var link = t.match(/https?:\/\/[^\s<>"']+/ig) || [];
+    for (var i = 0; i < link.length; i++) if (/[?&]username=/i.test(link[i]) && /[?&]password=/i.test(link[i])) return { server: link[i], user: '', pass: '' };
+    function grab(rx) { var m = t.match(rx); return m ? m[1].replace(/[.,;]+$/, '') : ''; }
+    var u = grab(/(?:usu[aá]rio|username|user|login)\s*:\s*([^\s]+)/i);
+    var p = grab(/(?:senha|password|pass)\s*:\s*([^\s]+)/i);
+    var sv = grab(/(?:servidor|server|dns|url|host|portal)\s*:\s*([^\s]+)/i);
+    if (!sv) for (var j = 0; j < link.length; j++) if (!/checkout|painel|wa\.me|whatsapp|renov|assin|play\.google/i.test(link[j])) { sv = link[j]; break; }
+    if (!u && !p) {
+      for (var k = 0; k < link.length; k++) if (/\.m3u8?(\?|$)|get\.php|\/playlist/i.test(link[k])) return { server: link[k], user: '', pass: '' };
+      return null;
+    }
+    return { server: sv, user: u, pass: p };
+  }
+  function fillLogin(c, from) {
+    $('lServer').value = c.server || '';
+    $('lUser').value = c.user || '';
+    $('lPass').value = c.pass || '';
+    var st = $('lStatus');
+    if (st) { st.className = 'status busy'; st.textContent = from + ' Conectando…'; }
+    doLogin();
+  }
+  function pasteBox(open) {
+    var b = $('pasteBox');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'pasteBox'; b.className = 'pasteBox hidden';
+      b.innerHTML = '<div class="pasteCard"><div class="pasteT">Cole os dados da sua lista</div>' +
+        '<div class="pasteS">Pode colar a mensagem inteira que você recebeu no WhatsApp ou o link da lista. O app separa servidor, usuário e senha sozinho.</div>' +
+        '<textarea id="pasteTa" rows="6" placeholder="Toque e segure aqui e escolha Colar"></textarea>' +
+        '<p id="pasteErr" class="status err"></p>' +
+        '<div id="pasteOk" class="f btn">Usar estes dados</div><div id="pasteNo" class="f btn ghost">Cancelar</div></div>';
+      $('login').appendChild(b);
+    }
+    b.className = 'pasteBox' + (open ? '' : ' hidden');
+    if (open) { $('pasteTa').value = ''; $('pasteErr').textContent = ''; setTimeout(function () { try { $('pasteTa').focus(); } catch (e) { } }, 60); }
+  }
+  function pasteUse(text) {
+    var c = credsFromText(text);
+    if (!c) { if ($('pasteErr')) $('pasteErr').textContent = 'Não encontrei usuário e senha nesse texto. Confira se copiou a mensagem inteira.'; return false; }
+    pasteBox(false);
+    fillLogin(c, 'Dados colados.');
+    return true;
+  }
+  function pasteStart() {
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(function (t) { if (!(t && credsFromText(t) && pasteUse(t))) pasteBox(true); }, function () { pasteBox(true); });
+        return;
+      }
+    } catch (e) { }
+    pasteBox(true);
+  }
+  function pasteClick(t) {
+    if (!t) return false;
+    if (t.id === 'lPaste' || (t.parentNode && t.parentNode.id === 'lPaste')) { pasteStart(); return true; }
+    if (t.id === 'pasteOk') { pasteUse($('pasteTa').value); return true; }
+    if (t.id === 'pasteNo') { pasteBox(false); return true; }
+    return false;
+  }
+  if ($('lBtn') && !$('lPaste')) {
+    var pb = document.createElement('div');
+    pb.id = 'lPaste'; pb.className = 'f btn ghost lPaste';
+    pb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M16 3h-1.2a3 3 0 0 0-5.6 0H8a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-4-.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM15 18H9v-2h6v2zm0-4H9v-2h6v2zm0-4H9V8h6v2z"/></svg>Colar dados da lista';
+    var hn = document.querySelector('#login .card-login .hint');
+    if (hn) hn.parentNode.insertBefore(pb, hn.nextSibling);
+    ['lServer', 'lUser', 'lPass'].forEach(function (id) {   // colou a mensagem inteira num campo: separa sozinho
+      var el = $(id); if (!el) return;
+      el.addEventListener('paste', function (e) {
+        var tx = ''; try { tx = (e.clipboardData || window.clipboardData).getData('text'); } catch (e2) { }
+        if (tx && /[\n:]/.test(tx) && credsFromText(tx)) { e.preventDefault(); pasteUse(tx); }
+      });
+    });
+  }
+
+  // TV: mostra um QR Code; o celular abre a página /tv/, a pessoa coloca a lista lá e a TV entra sozinha.
+  var PAIR = { code: '', exp: 0, busy: false };
+  var PAIR_URL = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/tv/';
+  function pairCode() { var a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = ''; for (var i = 0; i < 8; i++) r += a.charAt(Math.floor(Math.random() * a.length)); return r; }
+  function pairCard() {
+    var c = $('pairCard');
+    if (!c) {
+      c = document.createElement('div'); c.id = 'pairCard'; c.className = 'pairCard';
+      c.innerHTML = '<div class="pairT">Conectar pelo celular</div>' +
+        '<div class="pairS">Aponte a câmera do celular para o código e coloque os dados da sua lista no celular. A TV entra sozinha.</div>' +
+        '<div id="pairQr" class="pairQr"></div>' +
+        '<div class="pairS">Ou abra <b>' + PAIR_URL.replace(/^https:\/\//, '') + '</b> e digite:</div>' +
+        '<div id="pairNum" class="pairNum">····-····</div><div id="pairSt" class="pairSt">Gerando código…</div>';
+      var box = document.querySelector('#login .box');
+      $('login').insertBefore(c, box);
+    }
+    return c;
+  }
+  function pairSt(t) { if ($('pairSt')) $('pairSt').textContent = t; }
+  function pairNew() {
+    if (PAIR.busy) return;
+    if (PAIR.code) fsReq('DELETE', 'parear/' + PAIR.code, null, function () { });
+    var code = pairCode(), exp = Date.now() + 15 * 60 * 1000;
+    PAIR.busy = true;
+    fsReq('PATCH', 'parear/' + code + '?currentDocument.exists=false', { fields: { st: { stringValue: 'aguardando' }, exp: { timestampValue: new Date(exp).toISOString() } } }, function (s) {
+      PAIR.busy = false;
+      if (s !== 200) { PAIR.code = ''; pairSt('Sem conexão com a internet. Tentando de novo…'); return; }
+      PAIR.code = code; PAIR.exp = exp;
+      $('pairQr').innerHTML = qrSvg(PAIR_URL + '?c=' + code);
+      $('pairNum').textContent = code.slice(0, 4) + '-' + code.slice(4);
+      pairSt('Aguardando o celular…');
+    });
+  }
+  function pairPoll() {
+    if (PAIR.busy || !PAIR.code) return;
+    var code = PAIR.code;
+    PAIR.busy = true;
+    fsReq('GET', 'parear/' + code, null, function (s, o) {
+      PAIR.busy = false;
+      if (code !== PAIR.code) return;
+      if (s === 404) { PAIR.code = ''; return; }
+      if (s !== 200) return;
+      var d = fsDoc(o);
+      if (d.st !== 'enviado' || !d.usuario && !d.servidor) return;
+      fsReq('DELETE', 'parear/' + code, null, function () { });   // os dados não ficam guardados
+      PAIR.code = '';
+      pairSt('Dados recebidos do celular!');
+      fillLogin({ server: d.servidor || '', user: d.usuario || '', pass: d.senha || '' }, 'Dados recebidos do celular.');
+    });
+  }
+  function pairTick() {
+    var need = S.screen === 'login' && !isPhone() && !(ATV && ATV_BUSY);
+    var c = $('pairCard');
+    if (!need) { if (c) { c.style.display = 'none'; $('login').className = $('login').className.replace(/\s?pairOn\b/g, ''); } return; }
+    c = pairCard(); c.style.display = '';
+    if (!/\bpairOn\b/.test($('login').className)) $('login').className += ' pairOn';
+    if (!PAIR.code || Date.now() > PAIR.exp - 30000) pairNew(); else pairPoll();
+  }
+  setInterval(pairTick, 3000);
+  setTimeout(pairTick, 600);
+
   if ($('lBtn') && !$('lHint')) {
     var hint = document.createElement('p');
     hint.id = 'lHint'; hint.className = 'lHint';
