@@ -6,7 +6,7 @@
   // ---------- Atualização automática (OTA) ----------
   // O app baixa a versão nova da interface do GitHub e passa a usá-la na próxima vez que abrir.
   // Se a versão nova der erro ao abrir, volta sozinho para a versão que veio instalada.
-  var APP_VER = '2.7.0';
+  var APP_VER = '2.7.1';
   var OTA_BASE = 'https://mitreimoveisvictor-pixel.github.io/mitreiptv/ota/';
   function verNum(v) {
     var p = String(v || '0').split('.'), n = 0;
@@ -2785,9 +2785,9 @@
   // ---------- Colar dados (celular) e Conectar pelo celular (TV) ----------
   // Lê a mensagem do fornecedor (WhatsApp), um link M3U/get.php ou "Usuário: / Senha:" e devolve os dados.
   function credsFromText(t) {
-    t = String(t || '').replace(/\r/g, '').replace(/[*_~`]/g, ' ')
-      .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ' ').replace(/[\u2600-\u27BF\uFE0F\u200D]/g, ' ');
-    var link = t.match(/https?:\/\/[^\s<>"']+/ig) || [];
+    t = String(t || '').replace(/\r/g, '');
+    var link = (t.match(/https?:\/\/[^\s<>"'*]+/ig) || []).map(function (l) { return l.replace(/[_~.,;]+$/, ''); });
+    t = t.replace(/[*_~`]/g, ' ').replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ' ').replace(/[\u2600-\u27BF\uFE0F\u200D]/g, ' ');
     for (var i = 0; i < link.length; i++) if (/[?&]username=/i.test(link[i]) && /[?&]password=/i.test(link[i])) return { server: link[i], user: '', pass: '' };
     function grab(rx) { var m = t.match(rx); return m ? m[1].replace(/[.,;]+$/, '') : ''; }
     var u = grab(/(?:usu[aá]rio|username|user|login)\s*:\s*([^\s]+)/i);

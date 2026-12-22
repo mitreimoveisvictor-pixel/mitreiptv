@@ -85,9 +85,9 @@ textarea{resize:none;min-height:96px}
   function showCode(c) { c = clean(c); return c.length > 4 ? c.slice(0, 4) + '-' + c.slice(4) : c; }
 
   function credsFromText(t) {
-    t = String(t || '').replace(/\r/g, '').replace(/[*_~`]/g, ' ')
-      .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ' ').replace(/[\u2600-\u27BF\uFE0F\u200D]/g, ' ');
-    var link = t.match(/https?:\/\/[^\s<>"']+/ig) || [];
+    t = String(t || '').replace(/\r/g, '');
+    var link = (t.match(/https?:\/\/[^\s<>"'*]+/ig) || []).map(function (l) { return l.replace(/[_~.,;]+$/, ''); });
+    t = t.replace(/[*_~`]/g, ' ').replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ' ').replace(/[\u2600-\u27BF\uFE0F\u200D]/g, ' ');
     for (var i = 0; i < link.length; i++) if (/[?&]username=/i.test(link[i]) && /[?&]password=/i.test(link[i])) return { server: link[i], user: '', pass: '' };
     function grab(rx) { var m = t.match(rx); return m ? m[1].replace(/[.,;]+$/, '') : ''; }
     var u = grab(/(?:usu[aá]rio|username|user|login)\s*:\s*([^\s]+)/i);
