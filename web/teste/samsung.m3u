@@ -1,0 +1,9 @@
+#EXTM3U
+#EXTINF:-1 tvg-id="t1" group-title="Teste - Ao vivo",Teste Ao Vivo HLS (Akamai)
+https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8
+#EXTINF:-1 tvg-id="t2" group-title="Teste - Ao vivo",Teste HLS Apple (bipbop)
+https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8
+#EXTINF:-1 tvg-id="t3" group-title="Teste - Filmes",Big Buck Bunny (Mux HLS)
+https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
+#EXTINF:-1 tvg-id="t4" group-title="Teste - Filmes",Tears of Steel (HLS)
+https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8
